@@ -5,6 +5,7 @@ import {
   HttpCode,
   HttpStatus,
   UseGuards,
+  UsePipes,
   Query,
   Headers,
   Res,
@@ -35,6 +36,7 @@ import { AppErrorCode } from '../../common/constants/error-codes';
 import { AppException } from '../../common/exceptions/app.exception';
 import { validateImageInput } from '../../common/helpers/image-validation.helper';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
+import { ImageSanitizerPipe } from '../../common/pipes/image-sanitizer.pipe';
 import { TaskStatus } from '../tasks/enums/task-status.enum';
 import { TasksService } from '../tasks/tasks.service';
 import { TaskResponseDto } from '../tasks/dto/task-response.dto';
@@ -102,6 +104,7 @@ export class OcrController {
     AppErrorCode.FILE_TOO_LARGE,
     AppErrorCode.INTERNAL_SERVER_ERROR,
   )
+  @UsePipes(ImageSanitizerPipe)
   readDocument(
     @Body() body: ImageInputDto,
     @Query('async') isAsync?: string | boolean,

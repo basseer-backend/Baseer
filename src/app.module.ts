@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
-import { ConfigModule } from '@nestjs/config';
+import { ConfigModule, ConfigService } from '@nestjs/config';
+import { BullModule } from '@nestjs/bullmq';
 import { createObserveModule } from '@nestjs/observe';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
@@ -25,6 +26,28 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
     ConfigModule.forRoot({ isGlobal: true }),
     DatabaseModule,
     RedisModule,
+    BullModule.forRootAsync({
+      inject: [ConfigService],
+      useFactory: (configService: ConfigService) => {
+        const host = configService.get<string>('REDIS_HOST') || 'localhost';
+        const port = parseInt(
+          configService.get<string>('REDIS_PORT') || '6379',
+          10,
+        );
+        const password =
+          configService.get<string>('REDIS_PASSWORD') || undefined;
+
+        return {
+          connection: {
+            host,
+            port,
+            password: password ? password : undefined,
+            maxRetriesPerRequest: null, // Dedicated BullMQ connection option (Rule 2)
+            enableReadyCheck: false,
+          },
+        };
+      },
+    }),
     // Distributed tracing, auto-correlated logs, request/job metrics, error
     // telemetry, alarms, and more — out of the box. Sign up at https://observe.nestjs.com
     ObserveModule.forRoot({
@@ -47,6 +70,6 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
     VisionModule,
   ],
   controllers: [AppController],
-  providers: [],
+  providers: [AppService],
 })
 export class AppModule {}

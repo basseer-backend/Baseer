@@ -31,6 +31,7 @@
     "migration:show": "npm run build && node ./node_modules/typeorm/cli.js migration:show -d dist/database/data-source.js"
   },
   "dependencies": {
+    "@nestjs/bullmq": "^12.0.2",
     "@nestjs/common": "^12.4.0",
     "@nestjs/config": "^12.1.1",
     "@nestjs/core": "^12.0.1",
@@ -39,6 +40,7 @@
     "@nestjs/platform-express": "^12.0.1",
     "@nestjs/swagger": "^12.1.2",
     "@nestjs/typeorm": "^12.0.2",
+    "bullmq": "^6.7.10",
     "class-transformer": "^0.5.1",
     "class-validator": "^0.15.1",
     "dotenv": "^18.0.9",

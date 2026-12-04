@@ -14,14 +14,25 @@ import {
 import { RedisTaskStoreService } from './services/redis-task-store.service';
 import { RedisTaskState } from './interfaces/redis-task-state.interface';
 
+export type TaskCancelHook = (taskId: string) => Promise<void>;
+
 @Injectable()
 export class TasksService {
   private readonly logger = new Logger(TasksService.name);
+  private readonly cancelHooks = new Map<string, TaskCancelHook>();
 
   constructor(
     private readonly taskExecutionRepo: TaskExecutionRepository,
     private readonly redisTaskStore: RedisTaskStoreService,
   ) {}
+
+  /**
+   * Registers a downstream cancellation handler (e.g., BullMQ job removal & temp cleanup)
+   * for a specific task type without introducing circular module dependencies.
+   */
+  registerCancelHook(taskType: string, hook: TaskCancelHook): void {
+    this.cancelHooks.set(taskType, hook);
+  }
 
   /**
    * Idempotently creates or retrieves a task.
@@ -204,6 +215,17 @@ export class TasksService {
       this.logger.warn(
         `Failed to sync CANCELLED status to PostgreSQL for task "${id}": ${err?.message}`,
       );
+    }
+
+    const cancelHook = this.cancelHooks.get(cancelledState.taskType);
+    if (cancelHook) {
+      try {
+        await cancelHook(id);
+      } catch (hookErr: any) {
+        this.logger.warn(
+          `Post-cancellation hook failed for task "${id}" (${cancelledState.taskType}): ${hookErr?.message}`,
+        );
+      }
     }
 
     return cancelledState;

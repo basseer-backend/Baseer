@@ -266,6 +266,22 @@ describe('TasksService', () => {
         errorCode: AppErrorCode.BAD_REQUEST,
       });
     });
+
+    it('invokes registered post-cancellation hook for matching taskType without failing cancellation if hook throws', async () => {
+      const hook = vi.fn().mockResolvedValue(undefined);
+      service.registerCancelHook('OCR_DOCUMENT', hook);
+
+      const cancelledState = createMockRedisState({
+        taskType: 'OCR_DOCUMENT',
+        status: TaskStatus.CANCELLED,
+      });
+      redisTaskStore.cancelTask.mockResolvedValueOnce(cancelledState);
+      repo.updateMany.mockResolvedValue({ affected: 1 });
+
+      const result = await service.cancel(mockUserId, mockTaskId);
+      expect(result).toBe(cancelledState);
+      expect(hook).toHaveBeenCalledWith(mockTaskId);
+    });
   });
 
   describe('markCompleted (Extracted text in Redis ONLY)', () => {

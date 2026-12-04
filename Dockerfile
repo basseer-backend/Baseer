@@ -20,6 +20,7 @@ CMD ["npm", "run", "start:dev"]
 
 FROM base AS prod
 
+RUN npm install -g npm@11.6.0
 RUN npm ci
 
 COPY . .

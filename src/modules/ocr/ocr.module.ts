@@ -1,6 +1,6 @@
 import { Module } from '@nestjs/common';
 import { BullModule } from '@nestjs/bullmq';
-import { OcrService } from './ocr.service';
+import { InferenceModule } from '../inference/inference.module';
 import { OcrController } from './ocr.controller';
 import { OcrProcessor } from './processors/ocr.processor';
 import { OcrTempStorageService } from './services/ocr-temp-storage.service';
@@ -20,15 +20,15 @@ import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
       },
     }),
     TasksModule,
+    InferenceModule,
   ],
   controllers: [OcrController],
   providers: [
-    OcrService,
     OcrTempStorageService,
     OcrTaskLifecycleService,
     OcrProcessor,
     JwtAuthGuard,
   ],
-  exports: [OcrService, OcrTempStorageService],
+  exports: [InferenceModule, OcrTempStorageService],
 })
 export class OcrModule {}

@@ -46,8 +46,6 @@ function assertEqual(actual, expected, message) {
 }
 
 async function validate() {
-  process.env.NODE_ENV = 'test';
-  process.env.BASEER_DEMO_RESULTS_ENABLED = 'true';
   console.log(`Validating backend implementation against official Contracts v${CONTRACT_VERSION}...`);
 
   // 1. Validate contract-version.txt
@@ -128,11 +126,15 @@ async function validate() {
   }
 
   // 6. Validate controller outputs against success fixtures in fixtures/success/
+  // Contract fixtures exercise the opt-in demo paths.
+  process.env.NODE_ENV = 'test';
+  process.env.BASEER_DEMO_RESULTS_ENABLED = 'true';
   const vision = new VisionController();
   const ocr = new OcrController();
   const voiceService = new VoiceAssistantService(
     new MockAiVoiceAgentClient(),
     new VoiceActionMapperService(),
+    { findByUserId: async () => null },
   );
   const voice = new VoiceController(voiceService);
   const nav = new NavigationController();
@@ -145,7 +147,7 @@ async function validate() {
     'ocr.json': ocr.readDocument({ imageBase64: 'valid-image' }),
     'scene_description.json': vision.describeScene({ imageBase64: 'valid-image' }),
     'traffic_sign_recognition.json': vision.recognizeTrafficSign({ imageBase64: 'valid-image' }),
-    'voice_command.json': await voice.processCommand({ userSpeech: 'عايز أروح مكتب العميد' }),
+    'voice_command.json': await voice.processCommand({ userSpeech: 'عايز أروح مكتب العميد' }, 'fixture-user'),
     'navigation_destinations.json': nav.getDestinations(),
     'navigation_route.json': nav.calculateRoute({
       currentQrCode: 'QR_ENTRANCE_01',

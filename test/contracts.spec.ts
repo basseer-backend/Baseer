@@ -17,13 +17,17 @@ import { VisionController } from '../src/modules/vision/vision.controller';
 import { OcrController } from '../src/modules/ocr/ocr.controller';
 import { VoiceController } from '../src/modules/voice/voice.controller';
 import { VoiceAssistantService } from '../src/modules/voice/voice-assistant.service';
+import { UserPreferenceRepository } from '../src/database/repositories/user-preference.repository';
 import { MockAiVoiceAgentClient } from '../src/modules/voice/clients/mock-ai-agent.client';
 import { VoiceActionMapperService } from '../src/modules/voice/voice-action-mapper.service';
 import { NavigationController } from '../src/modules/navigation/navigation.controller';
 
 describe('Contracts Verification against Official Contracts', () => {
-  beforeEach(() => vi.stubEnv('BASEER_DEMO_RESULTS_ENABLED', 'true'));
+  beforeEach(() => {
+    vi.stubEnv('BASEER_DEMO_RESULTS_ENABLED', 'true');
+  });
   afterEach(() => vi.unstubAllEnvs());
+
   const rootDir = path.resolve(__dirname, '..');
   const contractsDir = path.join(rootDir, 'contracts');
   const fixturesDir = path.join(contractsDir, 'fixtures');
@@ -142,15 +146,14 @@ describe('Contracts Verification against Official Contracts', () => {
     const voiceService = new VoiceAssistantService(
       new MockAiVoiceAgentClient(),
       new VoiceActionMapperService(),
+      { findByUserId: vi.fn() } as unknown as UserPreferenceRepository,
     );
     const voice = new VoiceController(voiceService);
     const nav = new NavigationController();
 
     const controllerOutputs: Record<string, unknown> = {
       'color_detection.json': vision.detectColor({ imageBase64: 'valid-image' }),
-      'currency_recognition.json': vision.recognizeCurrency({
-        imageBase64: 'valid-image',
-      }),
+      'currency_recognition.json': vision.recognizeCurrency({ imageBase64: 'valid-image' }),
       'face_expression.json': vision.detectFaceExpression({
         imageBase64: 'valid-image',
       }),
@@ -166,7 +169,7 @@ describe('Contracts Verification against Official Contracts', () => {
       }),
       'voice_command.json': await voice.processCommand({
         userSpeech: 'عايز أروح مكتب العميد',
-      }),
+      }, 'fixture-user'),
       'navigation_destinations.json': nav.getDestinations(),
       'navigation_route.json': nav.calculateRoute({
         currentQrCode: 'QR_ENTRANCE_01',

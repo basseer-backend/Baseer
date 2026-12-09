@@ -94,7 +94,7 @@ export class TaskModelRunsService {
     };
     const configured = trustedVersion(invocation.configuredVersion);
     // Only registered adapters may contribute a model identifier.
-    if (!['ocr-document-reading-demo'].includes(invocation.modelKey)) {
+    if (!['ocr-document-reading-demo', 'voice-intent-agent', 'voice-intent-mock'].includes(invocation.modelKey)) {
       throw new AppException(AppErrorCode.INTERNAL_SERVER_ERROR, AppErrorCode.INTERNAL_SERVER_ERROR);
     }
     let runId: string;

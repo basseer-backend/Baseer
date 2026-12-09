@@ -1,3 +1,4 @@
+const { currencyResult } = require('../dist/modules/vision/currency-recognition');
 /**
  * CONTRACT GENERATION TOOL
  * Generates authoritative API contract files and fixtures from TypeScript definitions.
@@ -141,7 +142,9 @@ async function generate() {
 
   const successPayloads = {
     'color_detection.json': vision.detectColor({ imageBase64: 'valid-image' }),
-    'currency_recognition.json': vision.recognizeCurrency({ imageBase64: 'valid-image' }),
+    'currency_recognition.json': currencyResult({ kind: 'candidate', currency: 'EGP', denomination: 50,
+      confidence: 0.98, condition: 'New Banknote' }, 0.9, 'ar-EG'),
+    'currency_uncertain.json': currencyResult({ kind: 'no_banknote' }, 0.9, 'ar-EG'),
     'face_expression.json': vision.detectFaceExpression({
       imageBase64: 'valid-image',
     }),

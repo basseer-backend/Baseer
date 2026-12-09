@@ -129,6 +129,7 @@ remains synchronous and checks cloud AI consent before remote classification.
 | Capability | Adapter and availability |
 | --- | --- |
 | `voice_intent` | `HttpAiVoiceAgentClient` posts JSON containing `text`, `language` and optional `correlationId` to the configured classifier. The backend-side contract is in `ai-agent.interface.ts` and the adapter validates and normalizes the response. `AI_VOICE_AGENT_MOCK_ENABLED=true` selects the existing non-production local mock. |
+| `currency_recognition` | Synchronous, consent-gated recognition. The production provider is unconfigured pending an upstream contract and calibrated acceptance policy; see the currency contract below. |
 | `document_ocr` | The queued worker routes to the existing local demo only when explicitly enabled. Synchronous demo OCR keeps its existing API. A production Python OCR request, response and model identity contract is still needed. |
 | Speech transcription and synthesis, vision (objects, obstacles, scene, signs, colour, VQA, expression), navigation | No verified remote inference adapter in this repository. The registry's planned models and Flutter-facing fixtures describe no Python wire contract. Existing demo, local and unavailable endpoint behavior remains in the respective modules. |
 
@@ -151,3 +152,26 @@ The combined HTTP/PostgreSQL/Redis inference test uses the loopback test service
 from `BASEER_TEST_POSTGRES_PORT` and `BASEER_TEST_REDIS_PORT`. Set
 `BASEER_TEST_INFERENCE_REDIS_DB` to its own dedicated, nonzero logical database
 so concurrent BullMQ tests can check their own database starts empty.
+
+## Currency recognition contract
+
+`POST /api/v1/vision/currency` accepts the existing authenticated JSON image upload.
+Both successful outcomes use HTTP 200 and include a localized `disclaimer` in
+`spokenAnnouncement`. Read the announcement once. Branch on `data.status`
+before rendering the currency or denomination; either can be null for an uncertain
+result. The user's profile selects ar-EG or en-US. See the recognized and uncertain
+examples in `contracts/fixtures/success/`.
+
+The existing EgyptianBanknote contract covers EGP 5, 10, 20, 50, 100 and 200.
+The legacy fixture's 0.98 is an example score. It establishes no decision threshold.
+A production Python endpoint, request/response examples, score definition and
+model-specific approved minimum are still required. Until supplied, the injected
+provider is null and requests with a valid image return ERR_SERVICE_UNAVAILABLE.
+There is no production URL or threshold to set for this feature yet.
+
+A future adapter must normalize its verified wire contract to a candidate (currency,
+denomination, confidence) or an explicit no-banknote, unsupported or uncertain
+outcome. A supported candidate is accepted at or above that adapter's approved
+minimum. Missing or malformed candidate fields are service errors. Tests use a
+loopback HTTP fixture and a test-only minimum of 0.90. No prediction, condition,
+denomination or score is invented for an uncertain result.

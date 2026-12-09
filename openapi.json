@@ -2759,7 +2759,7 @@
     },
     "/api/v1/vision/currency": {
       "post": {
-        "description": "Identifies Egyptian banknotes with value and verbal announcement. Fake test triggers: \"blurry\", \"dark\", \"unsupported\", \"toolarge\", \"lowconfidence\", \"timeout\".",
+        "description": "Returns recognized or uncertain. Both include a localized authenticity disclaimer.",
         "operationId": "VisionController_recognizeCurrency",
         "parameters": [],
         "requestBody": {
@@ -2841,6 +2841,28 @@
               }
             }
           },
+          "403": {
+            "description": "Error responses for HTTP 403",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                },
+                "examples": {
+                  "ERR_CONSENT_REQUIRED": {
+                    "summary": "ERR_CONSENT_REQUIRED",
+                    "value": {
+                      "success": false,
+                      "statusCode": 403,
+                      "errorCode": "ERR_CONSENT_REQUIRED",
+                      "message": "يلزم الموافقة على استخدام خدمات الذكاء الاصطناعي السحابية لاستخدام الأوامر الصوتية",
+                      "timestamp": "2026-11-06T14:30:00.000Z"
+                    }
+                  }
+                }
+              }
+            }
+          },
           "413": {
             "description": "Error responses for HTTP 413",
             "content": {
@@ -2871,26 +2893,6 @@
                   "$ref": "#/components/schemas/ErrorResponseDto"
                 },
                 "examples": {
-                  "ERR_IMAGE_BLURRY": {
-                    "summary": "ERR_IMAGE_BLURRY",
-                    "value": {
-                      "success": false,
-                      "statusCode": 422,
-                      "errorCode": "ERR_IMAGE_BLURRY",
-                      "message": "الصورة مشوشة أو غير واضحة، يرجى إعادة التقاطها بثبات",
-                      "timestamp": "2026-11-06T14:30:00.000Z"
-                    }
-                  },
-                  "ERR_IMAGE_TOO_DARK": {
-                    "summary": "ERR_IMAGE_TOO_DARK",
-                    "value": {
-                      "success": false,
-                      "statusCode": 422,
-                      "errorCode": "ERR_IMAGE_TOO_DARK",
-                      "message": "الإضاءة ضعيفة جداً، يرجى تشغيل الفلاش أو الانتقال لمكان مضيء",
-                      "timestamp": "2026-11-06T14:30:00.000Z"
-                    }
-                  },
                   "ERR_UNSUPPORTED_IMAGE_FORMAT": {
                     "summary": "ERR_UNSUPPORTED_IMAGE_FORMAT",
                     "value": {
@@ -2898,16 +2900,6 @@
                       "statusCode": 422,
                       "errorCode": "ERR_UNSUPPORTED_IMAGE_FORMAT",
                       "message": "صيغة الصورة غير مدعومة، يرجى إرسال صورة JPEG أو PNG",
-                      "timestamp": "2026-11-06T14:30:00.000Z"
-                    }
-                  },
-                  "ERR_LOW_CONFIDENCE": {
-                    "summary": "ERR_LOW_CONFIDENCE",
-                    "value": {
-                      "success": false,
-                      "statusCode": 422,
-                      "errorCode": "ERR_LOW_CONFIDENCE",
-                      "message": "لم أتمكن من التأكد من النتيجة، يرجى المحاولة مرة أخرى بشكل أوضح",
                       "timestamp": "2026-11-06T14:30:00.000Z"
                     }
                   }
@@ -2930,6 +2922,28 @@
                       "statusCode": 500,
                       "errorCode": "ERR_INTERNAL_SERVER_ERROR",
                       "message": "حدث خطأ غير متوقع في الخادم",
+                      "timestamp": "2026-11-06T14:30:00.000Z"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Error responses for HTTP 503",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                },
+                "examples": {
+                  "ERR_SERVICE_UNAVAILABLE": {
+                    "summary": "ERR_SERVICE_UNAVAILABLE",
+                    "value": {
+                      "success": false,
+                      "statusCode": 503,
+                      "errorCode": "ERR_SERVICE_UNAVAILABLE",
+                      "message": "الخدمة غير متوفرة حالياً، حاول لاحقاً",
                       "timestamp": "2026-11-06T14:30:00.000Z"
                     }
                   }
@@ -4785,6 +4799,17 @@
       "CurrencyResultDto": {
         "type": "object",
         "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "recognized",
+              "uncertain"
+            ]
+          },
+          "disclaimer": {
+            "type": "string",
+            "description": "Localized authenticity limitation, also included in spokenAnnouncement."
+          },
           "denomination": {
             "type": "number",
             "enum": [
@@ -4793,28 +4818,33 @@
               20,
               50,
               100,
-              200
+              200,
+              null
             ],
+            "nullable": true,
             "example": 50,
             "description": "Banknote numerical denomination value (5, 10, 20, 50, 100, 200)"
           },
           "currency": {
             "type": "string",
+            "nullable": true,
             "example": "EGP",
             "description": "Currency ISO code"
           },
           "spokenAnnouncement": {
             "type": "string",
             "example": "خمسون جنيهاً مصرياً",
-            "description": "Arabic spoken announcement"
+            "description": "Localized spoken announcement including the authenticity disclaimer"
           },
           "condition": {
             "type": "string",
+            "nullable": true,
             "example": "New Banknote",
             "description": "Physical condition or banknote series note"
           },
           "confidence": {
             "type": "number",
+            "nullable": true,
             "example": 0.98,
             "minimum": 0,
             "maximum": 1,
@@ -4822,6 +4852,8 @@
           }
         },
         "required": [
+          "status",
+          "disclaimer",
           "denomination",
           "currency",
           "spokenAnnouncement",

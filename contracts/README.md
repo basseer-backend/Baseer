@@ -12,7 +12,7 @@
 - **`messages.ar.json`**: نصوص الرسائل الرسمية باللغة العربية المعتمدة للمستخدم لكل كود خطأ. *(إضافة خاصة بالباك إند)*
 - **`fixtures/error/`**: ملفات JSON تمثل الاستجابة الفعلية للخادم (Envelope كامل) عند حدوث كل خطأ من الـ 24 كود خطأ.
 - **`fixtures/success/`**: ملفات JSON تمثل الاستجابة الفعلية الناجحة (Envelope كامل) لكل خدمة:
-  - خدمات الرؤية و OCR والصوت: `color_detection.json`, `currency_recognition.json`, `face_expression.json`, `obstacle_detection.json`, `ocr.json`, `scene_description.json`, `traffic_sign_recognition.json`, `voice_command.json`, `voice_transcribe.json`.
+  - خدمات الرؤية و OCR والصوت: `color_detection.json`, `currency_recognition.json`, `currency_uncertain.json`, `face_expression.json`, `obstacle_detection.json`, `ocr.json`, `scene_description.json`, `traffic_sign_recognition.json`, `voice_command.json`, `voice_transcribe.json`.
   - خدمات الملاحة الداخلية: `navigation_destinations.json`, `navigation_route.json`. *(إضافة خاصة بالباك إند)*
 - **`CHANGELOG.md`**: سجل التغييرات والإصدارات للعقود.
 

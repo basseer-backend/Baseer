@@ -39,18 +39,6 @@ describe('VisionController', () => {
     });
   });
 
-  describe('recognizeCurrency', () => {
-    it('returns currency result for valid input', () => {
-      const result = controller.recognizeCurrency({ imageBase64: 'validimage==' });
-      expect(result).toMatchObject({
-        denomination: expect.any(Number),
-        currency: 'EGP',
-        spokenAnnouncement: expect.any(String),
-        confidence: expect.any(Number),
-      });
-    });
-  });
-
   describe('detectColor', () => {
     it('returns color result for valid input', () => {
       const result = controller.detectColor({ imageBase64: 'validimage==' });

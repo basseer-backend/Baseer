@@ -3,8 +3,11 @@ import { AppException } from '../../common/exceptions/app.exception';
 import type { OcrResultDto } from '../ocr/dto/ocr-result.dto';
 import type { AiAgentClassificationRequest, AiIntentClassificationResult } from '../voice/clients/ai-agent.interface';
 
+import type { CurrencyLanguage } from '../vision/currency-recognition';
+import type { CurrencyResultDto } from '../vision/dto/currency-result.dto';
 
 export interface Capabilities {
+  currency_recognition: { input: { imageBase64: string; language: CurrencyLanguage; cloudAiConsent: boolean }; output: CurrencyResultDto };
   voice_intent: { input: AiAgentClassificationRequest; output: AiIntentClassificationResult };
   document_ocr: { input: { imageBase64: string }; output: OcrResultDto };
 }

@@ -46,6 +46,8 @@ function assertEqual(actual, expected, message) {
 }
 
 async function validate() {
+  process.env.NODE_ENV = 'test';
+  process.env.BASEER_DEMO_RESULTS_ENABLED = 'true';
   console.log(`Validating backend implementation against official Contracts v${CONTRACT_VERSION}...`);
 
   // 1. Validate contract-version.txt

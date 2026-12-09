@@ -18,6 +18,7 @@ export interface RedisTaskState {
   processingTimeMs: number | null;
   errorCode: string | null;
   result: Record<string, any> | null;
+  modelRunId?: string;
   createdAt: string;
   completedAt: string | null;
   expiresAt: number;

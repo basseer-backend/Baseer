@@ -1,5 +1,6 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { AppErrorCode } from '../../common/constants/error-codes';
+import { requireDemoResults } from '../../common/helpers/demo-results.helper';
 import { AppException } from '../../common/exceptions/app.exception';
 import { validateImageInput } from '../../common/helpers/image-validation.helper';
 import { OcrResultDto } from './dto/ocr-result.dto';
@@ -20,15 +21,21 @@ const PERMANENT_ERROR_CODES = new Set<string>([
 
 @Injectable()
 export class OcrService {
-  private readonly logger = new Logger(OcrService.name);
-
   /**
    * Processes an image synchronously and returns OCR extraction results.
    * Validates against all known test triggers (blurry, dark, notext, toolarge, etc.).
    */
   readDocumentSync(imageBase64: string): OcrResultDto {
-    validateImageInput(imageBase64, { allowNoTextTrigger: true });
+    this.validateImage(imageBase64);
+    return this.runDemoModel(imageBase64);
+  }
 
+  validateImage(imageBase64: string): void {
+    requireDemoResults();
+    validateImageInput(imageBase64, { allowNoTextTrigger: true });
+  }
+
+  private runDemoModel(imageBase64: string): OcrResultDto {
     // Handle test trigger for retryable error simulation in unit/integration tests
     if (imageBase64.trim().toLowerCase() === 'transient_failure') {
       throw new AppException(
@@ -48,11 +55,11 @@ export class OcrService {
   }
 
   /**
-   * Asynchronously processes image payload.
-   * Decoupled domain method that can be backed by future AI client or mock.
+   * Invokes the OCR adapter after the worker validates the image.
    */
   async processImage(imageBase64: string): Promise<OcrResultDto> {
-    return this.readDocumentSync(imageBase64);
+    requireDemoResults();
+    return this.runDemoModel(imageBase64);
   }
 
   /**

@@ -1,11 +1,13 @@
 import { Logger, OnApplicationBootstrap, Optional } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { OnWorkerEvent, Processor, WorkerHost } from '@nestjs/bullmq';
+import { createHash } from 'node:crypto';
 import { Job, UnrecoverableError } from 'bullmq';
 import { AppErrorCode } from '../../../common/constants/error-codes';
 import { AppException } from '../../../common/exceptions/app.exception';
 import { TaskStatus } from '../../tasks/enums/task-status.enum';
 import { TasksService } from '../../tasks/tasks.service';
+import { failureCode, TaskModelRunsService } from '../../tasks/services/task-model-runs.service';
 import {
   DEFAULT_OCR_JOB_ATTEMPTS,
   DEFAULT_OCR_WORKER_CONCURRENCY,
@@ -30,6 +32,7 @@ export class OcrProcessor
     private readonly ocrService: OcrService,
     private readonly ocrTempStorage: OcrTempStorageService,
     private readonly tasksService: TasksService,
+    private readonly modelRuns: TaskModelRunsService,
     @Optional() private readonly configService?: ConfigService,
   ) {
     super();
@@ -66,7 +69,7 @@ export class OcrProcessor
 
   @OnWorkerEvent('error')
   onWorkerError(error: Error): void {
-    this.logger.warn(`OCR BullMQ worker error: ${error?.message || error}`);
+    this.logger.warn(`OCR BullMQ worker error: ${failureCode(error)}`);
   }
 
   @OnWorkerEvent('failed')
@@ -129,7 +132,7 @@ export class OcrProcessor
       taskState = await this.tasksService.getForUser(userId, taskId);
     } catch (err: any) {
       this.logger.warn(
-        `Task ${taskId} could not be retrieved from Redis: ${err?.message}`,
+        `Task ${taskId} could not be retrieved from Redis: ${failureCode(err)}`,
       );
       await this.ocrTempStorage.deleteTempImage(tempFilePath);
       throw new UnrecoverableError(
@@ -148,6 +151,9 @@ export class OcrProcessor
       taskState.status === TaskStatus.COMPLETED ||
       taskState.status === TaskStatus.FAILED
     ) {
+      if (taskState.status === TaskStatus.COMPLETED && taskState.modelRunId) {
+        await this.tryMarkWinner(taskId, taskState.modelRunId);
+      }
       this.logger.log(
         `Task ${taskId} is already in terminal state "${taskState.status}". Skipping.`,
       );
@@ -168,7 +174,7 @@ export class OcrProcessor
           return;
         }
         this.logger.warn(
-          `Failed to transition task ${taskId} to PROCESSING: ${procErr?.message}`,
+          `Failed to transition task ${taskId} to PROCESSING: ${failureCode(procErr)}`,
         );
       }
     }
@@ -186,7 +192,14 @@ export class OcrProcessor
       const imageBase64 = await this.ocrTempStorage.readTempImage(tempFilePath);
 
       // 5. Execute OCR domain logic
-      const result = await this.ocrService.processImage(imageBase64);
+      // BullMQ increments attemptsStarted on each activation, including stalled redelivery.
+      const attemptId = createHash('sha256')
+        .update(JSON.stringify([taskId, job.id, job.attemptsStarted]))
+        .digest('hex').slice(0, 32);
+      this.ocrService.validateImage(imageBase64);
+      const { result, runId } = await this.modelRuns.invoke(taskId,
+        { modelKey: 'ocr-document-reading-demo', attemptId },
+        () => this.ocrService.processImage(imageBase64));
 
       // 6. Check task state before committing (cooperative cancellation)
       const freshState = await this.tasksService.getForUser(userId, taskId);
@@ -201,7 +214,12 @@ export class OcrProcessor
       // 7. Commit result strictly to Redis via TasksService (never to PostgreSQL)
       const processingTimeMs = Date.now() - startTime;
       try {
-        await this.tasksService.markCompleted(taskId, result, processingTimeMs);
+        const committed = await this.tasksService.markCompleted(
+          taskId, result, processingTimeMs, runId,
+        );
+        if (committed.modelRunId) {
+          await this.tryMarkWinner(taskId, committed.modelRunId);
+        }
       } catch (commitErr: any) {
         if (this.isAlreadyCancelledError(commitErr)) {
           this.logger.log(
@@ -228,14 +246,14 @@ export class OcrProcessor
       if (isRetryable && currentAttempt < maxAttempts) {
         // Retryable error: preserve input file for next attempt, do NOT mark failed yet
         this.logger.warn(
-          `Task ${taskId} hit transient error on attempt ${currentAttempt}/${maxAttempts}. Preserving temp file for BullMQ retry: ${error?.message}`,
+          `Task ${taskId} hit transient error on attempt ${currentAttempt}/${maxAttempts}. Preserving temp file for BullMQ retry: ${failureCode(error)}`,
         );
-        throw error;
+        throw new AppException(failureCode(error), failureCode(error));
       }
 
       // Terminal failure (either permanent deterministic error or retries exhausted)
       this.logger.error(
-        `Task ${taskId} permanently failed (retryable=${isRetryable}, attempt=${currentAttempt}/${maxAttempts}): ${error?.message}`,
+        `Task ${taskId} permanently failed (retryable=${isRetryable}, attempt=${currentAttempt}/${maxAttempts}): ${failureCode(error)}`,
       );
 
       const errorCode =
@@ -252,7 +270,7 @@ export class OcrProcessor
           );
         } else {
           this.logger.error(
-            `Failed to record task failure for ${taskId}: ${failErr?.message}`,
+            `Failed to record task failure for ${taskId}: ${failureCode(failErr)}`,
           );
         }
       }
@@ -261,7 +279,15 @@ export class OcrProcessor
       await this.ocrTempStorage.deleteTempImage(tempFilePath);
 
       // Tell BullMQ not to retry any further
-      throw new UnrecoverableError(error?.message || 'OCR processing failed.');
+      throw new UnrecoverableError(failureCode(error));
+    }
+  }
+
+  private async tryMarkWinner(taskId: string, runId: string): Promise<void> {
+    try {
+      await this.modelRuns.markFinalAnswer(taskId, runId);
+    } catch {
+      this.logger.warn('Accepted model run awaiting reconciliation.');
     }
   }
 

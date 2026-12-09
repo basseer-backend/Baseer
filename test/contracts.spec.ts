@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import * as fs from 'fs';
 import * as path from 'path';
 import {
@@ -22,6 +22,8 @@ import { VoiceActionMapperService } from '../src/modules/voice/voice-action-mapp
 import { NavigationController } from '../src/modules/navigation/navigation.controller';
 
 describe('Contracts Verification against Official Contracts', () => {
+  beforeEach(() => vi.stubEnv('BASEER_DEMO_RESULTS_ENABLED', 'true'));
+  afterEach(() => vi.unstubAllEnvs());
   const rootDir = path.resolve(__dirname, '..');
   const contractsDir = path.join(rootDir, 'contracts');
   const fixturesDir = path.join(contractsDir, 'fixtures');

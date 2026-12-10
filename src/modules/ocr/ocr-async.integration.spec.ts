@@ -1,3 +1,4 @@
+import { AiOrchestrator } from '../inference/ai-orchestrator';
 import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest';
 import * as crypto from 'crypto';
 import * as fs from 'fs';
@@ -11,13 +12,23 @@ import {
   DEFAULT_OCR_BACKOFF_DELAY_MS,
   OCR_JOB_NAME,
 } from './ocr.constants';
+import { TaskModelRunsService } from '../tasks/services/task-model-runs.service';
+import { TaskModelRunRepository } from '../../database/repositories/task-model-run.repository';
 import { TaskStatus } from '../tasks/enums/task-status.enum';
 import { RedisService } from '../../common/redis/redis.service';
 import { RedisTaskStoreService } from '../tasks/services/redis-task-store.service';
 import { AppErrorCode } from '../../common/constants/error-codes';
 import { AppException } from '../../common/exceptions/app.exception';
 
-describe('OCR Asynchronous Execution Integration (Real Redis 7 + Real BullMQ Worker)', () => {
+const redisPort = process.env.BASEER_TEST_REDIS_PORT;
+const redisDb = process.env.BASEER_TEST_REDIS_DB;
+
+describe.skipIf(!redisPort || !redisDb)('OCR integration with local Redis and BullMQ', () => {
+  beforeAll(() => {
+    vi.stubEnv('BASEER_DEMO_RESULTS_ENABLED', 'true');
+  });
+  afterAll(() => vi.unstubAllEnvs());
+
   let redisClient: Redis;
   let bullQueueConnection: Redis;
   let bullWorkerConnection: Redis;
@@ -35,8 +46,6 @@ describe('OCR Asynchronous Execution Integration (Real Redis 7 + Real BullMQ Wor
   const testKeyPrefix = `baseer:test:ocr:${crypto.randomBytes(4).toString('hex')}:`;
   const createdTestKeys: string[] = [];
   const createdTempFiles: string[] = [];
-
-  let isRedisAvailable = false;
 
   const waitForTaskStatus = async (
     taskId: string,
@@ -56,44 +65,28 @@ describe('OCR Asynchronous Execution Integration (Real Redis 7 + Real BullMQ Wor
   };
 
   beforeAll(async () => {
-    const host = process.env.REDIS_HOST || 'localhost';
-    const port = parseInt(process.env.REDIS_PORT || '6379', 10);
-
-    try {
-      redisClient = new Redis({
-        host,
-        port,
-        lazyConnect: true,
-        maxRetriesPerRequest: 3,
-        connectTimeout: 2000,
-      });
-
-      await redisClient.connect();
-      const pong = await redisClient.ping();
-      if (pong === 'PONG') {
-        isRedisAvailable = true;
-      }
-    } catch {
-      isRedisAvailable = false;
+    const db = Number(redisDb);
+    if (!Number.isInteger(db) || db < 1) {
+      throw new Error('Set BASEER_TEST_REDIS_DB to a dedicated test database above 0.');
     }
+    const redisOptions = { host: '127.0.0.1', port: Number(redisPort), db };
+    redisClient = new Redis({
+      ...redisOptions,
+      lazyConnect: true,
+      connectTimeout: 2000,
+      retryStrategy: () => null,
+    });
+    await redisClient.connect();
+    expect(await redisClient.ping()).toBe('PONG');
+    expect(await redisClient.dbsize()).toBe(0);
 
-    if (!isRedisAvailable) {
-      return;
-    }
-
-    // Isolated BullMQ connections (producer vs worker) with maxRetriesPerRequest: null
-    bullQueueConnection = new Redis({
-      host,
-      port,
+    const queueOptions = {
+      ...redisOptions,
       maxRetriesPerRequest: null,
       enableReadyCheck: false,
-    });
-    bullWorkerConnection = new Redis({
-      host,
-      port,
-      maxRetriesPerRequest: null,
-      enableReadyCheck: false,
-    });
+    };
+    bullQueueConnection = new Redis(queueOptions);
+    bullWorkerConnection = new Redis(queueOptions);
 
     const mockConfigService: any = {
       get: (key: string) => {
@@ -115,8 +108,8 @@ describe('OCR Asynchronous Execution Integration (Real Redis 7 + Real BullMQ Wor
         redisTaskStore.getTask(tid, uid),
       markProcessing: (tid: string) =>
         redisTaskStore.transitionStatus(tid, TaskStatus.PROCESSING),
-      markCompleted: (tid: string, res: any, ms: number) =>
-        redisTaskStore.completeWithResult(tid, res, ms),
+      markCompleted: (tid: string, res: any, ms: number, modelRunId?: string) =>
+        redisTaskStore.completeWithResult(tid, res, ms, modelRunId),
       markFailed: (tid: string, code: string, ms?: number) =>
         redisTaskStore.transitionStatus(tid, TaskStatus.FAILED, {
           errorCode: code,
@@ -130,10 +123,13 @@ describe('OCR Asynchronous Execution Integration (Real Redis 7 + Real BullMQ Wor
       connection: bullQueueConnection,
     });
 
+    const modelRuns = new TaskModelRunsService({
+      reserve: vi.fn().mockResolvedValue({ id: 'test-run' }),
+      updateMany: vi.fn().mockResolvedValue({ affected: 1 }),
+    } as unknown as TaskModelRunRepository, redisTaskStore);
     processor = new OcrProcessor(
-      ocrService,
-      tempStorage,
-      tasksServiceAdapter,
+      ocrService, tempStorage, tasksServiceAdapter, modelRuns,
+      new AiOrchestrator({ classifyIntent: vi.fn() }, ocrService, modelRuns),
     );
 
     lifecycleService = new OcrTaskLifecycleService(
@@ -169,7 +165,7 @@ describe('OCR Asynchronous Execution Integration (Real Redis 7 + Real BullMQ Wor
     }
 
     // Clean up only isolated test keys (never FLUSHDB/FLUSHALL)
-    for (const key of createdTestKeys) {
+    for (const key of [...createdTestKeys, testKeyPrefix + 'model-run-winners']) {
       try {
         await redisClient.del(key);
       } catch {}
@@ -195,11 +191,6 @@ describe('OCR Asynchronous Execution Integration (Real Redis 7 + Real BullMQ Wor
   });
 
   it('processes async OCR job end-to-end via real BullMQ Worker, Redis 7, and Lua task store', async () => {
-    if (!isRedisAvailable) {
-      console.warn('Skipping real Redis BullMQ test: Redis is not reachable');
-      return;
-    }
-
     const taskId = `test-${crypto.randomUUID()}`;
     const userId = 'test-user-1';
     createdTestKeys.push(`${testKeyPrefix}${taskId}`);
@@ -260,11 +251,45 @@ describe('OCR Asynchronous Execution Integration (Real Redis 7 + Real BullMQ Wor
     expect(rawRedisValue).not.toContain(sampleImage);
   });
 
-  it('retains temporary file and PROCESSING state on intermediate failed event, then completes on retry via real BullMQ Worker', async () => {
-    if (!isRedisAvailable) {
-      return;
-    }
+  it('fails a queued OCR job without saving sample text when demos are disabled', async () => {
+    vi.stubEnv('BASEER_DEMO_RESULTS_ENABLED', 'false');
+    const taskId = `test-${crypto.randomUUID()}`;
+    const userId = 'test-disabled-demo';
+    createdTestKeys.push(`${testKeyPrefix}${taskId}`);
 
+    try {
+      await redisTaskStore.createTask({
+        id: taskId,
+        userId,
+        clientTaskId: `client-${taskId}`,
+        requestId: `req-${taskId}`,
+        taskType: 'OCR_DOCUMENT',
+        status: TaskStatus.PENDING,
+        processingTimeMs: null,
+        errorCode: null,
+        result: null,
+        createdAt: new Date().toISOString(),
+        completedAt: null,
+      });
+      const tempFilePath = await tempStorage.saveTempImage(taskId, 'valid-image');
+      createdTempFiles.push(tempFilePath);
+      await testQueue.add(OCR_JOB_NAME, { taskId, tempFilePath, userId }, {
+        jobId: taskId,
+        attempts: 1,
+      });
+
+      const failed = await waitForTaskStatus(taskId, userId, TaskStatus.FAILED);
+      expect(failed).toMatchObject({
+        status: TaskStatus.FAILED,
+        errorCode: AppErrorCode.SERVICE_UNAVAILABLE,
+        result: null,
+      });
+    } finally {
+      vi.stubEnv('BASEER_DEMO_RESULTS_ENABLED', 'true');
+    }
+  });
+
+  it('retains temporary file and PROCESSING state on intermediate failed event, then completes on retry via real BullMQ Worker', async () => {
     const taskId = `test-retry-${crypto.randomUUID()}`;
     const userId = 'test-user-retry';
     createdTestKeys.push(`${testKeyPrefix}${taskId}`);
@@ -341,10 +366,6 @@ describe('OCR Asynchronous Execution Integration (Real Redis 7 + Real BullMQ Wor
   });
 
   it('transitions task to FAILED and cleans up temporary file when all retry attempts are exhausted via real BullMQ Worker', async () => {
-    if (!isRedisAvailable) {
-      return;
-    }
-
     const taskId = `test-exhausted-${crypto.randomUUID()}`;
     const userId = 'test-user-exhausted';
     createdTestKeys.push(`${testKeyPrefix}${taskId}`);
@@ -379,7 +400,7 @@ describe('OCR Asynchronous Execution Integration (Real Redis 7 + Real BullMQ Wor
       );
 
     try {
-      await testQueue.add(
+      const job = await testQueue.add(
         OCR_JOB_NAME,
         { taskId, tempFilePath, userId },
         {
@@ -400,6 +421,9 @@ describe('OCR Asynchronous Execution Integration (Real Redis 7 + Real BullMQ Wor
 
       expect(spy).toHaveBeenCalledTimes(2);
       expect(finalState.status).toBe(TaskStatus.FAILED);
+      const failed = await testQueue.getJob(job.id!);
+      expect(failed?.failedReason).toBe(AppErrorCode.SERVICE_UNAVAILABLE);
+      expect(JSON.stringify(failed?.stacktrace)).not.toContain('Failure attempt');
       expect(finalState.errorCode).toBe(AppErrorCode.SERVICE_UNAVAILABLE);
       expect(fs.existsSync(tempFilePath)).toBe(false);
     } finally {
@@ -408,10 +432,6 @@ describe('OCR Asynchronous Execution Integration (Real Redis 7 + Real BullMQ Wor
   });
 
   it('cancels delayed BullMQ job via lifecycle service, preserves CANCELLED in Lua, and deletes temp file', async () => {
-    if (!isRedisAvailable) {
-      return;
-    }
-
     const taskId = `test-cancel-${crypto.randomUUID()}`;
     const userId = 'test-user-cancel';
     createdTestKeys.push(`${testKeyPrefix}${taskId}`);

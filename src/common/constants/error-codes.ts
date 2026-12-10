@@ -96,7 +96,7 @@ export const ERROR_MESSAGES: Record<AppErrorCode, string> = {
   [AppErrorCode.INTENT_NOT_RECOGNIZED]:
     'عذراً، لم أفهم طلبك، يرجى المحاولة بصيغة أخرى',
   [AppErrorCode.CONSENT_REQUIRED]:
-    'يلزم الموافقة على استخدام خدمات الذكاء الاصطناعي السحابية لاستخدام الأوامر الصوتية',
+    'يلزم الموافقة على استخدام خدمات الذكاء الاصطناعي السحابية لاستخدام هذه الميزة',
   [AppErrorCode.UNSUPPORTED_AUDIO_FORMAT]:
     'صيغة الملف الصوتي غير مدعومة، يرجى تسجيل الأمر مرة أخرى',
   [AppErrorCode.AUDIO_TOO_LARGE]:
@@ -221,7 +221,7 @@ export const ERROR_META: Record<
     owner: ['backend'],
     retry: 'none',
     messageKey: 'consent_required',
-    fallbackMessage: 'Cloud AI consent is required to use voice commands.',
+    fallbackMessage: 'Cloud AI consent is required to use this feature.',
   },
   [AppErrorCode.UNSUPPORTED_AUDIO_FORMAT]: {
     owner: ['backend', 'ai'],

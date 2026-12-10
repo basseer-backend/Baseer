@@ -34,6 +34,7 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
           configService.get<string>('REDIS_PORT') || '6379',
           10,
         );
+        const db = Number(configService.get<string>('REDIS_DB') ?? 0);
         const password =
           configService.get<string>('REDIS_PASSWORD') || undefined;
 
@@ -41,6 +42,7 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
           connection: {
             host,
             port,
+            db,
             password: password ? password : undefined,
             maxRetriesPerRequest: null, // Dedicated BullMQ connection option (Rule 2)
             enableReadyCheck: false,

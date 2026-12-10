@@ -10,13 +10,17 @@
  * Examples:
  *   node scripts/generate-jwt.js
  *   node scripts/generate-jwt.js 11111111-1111-1111-1111-111111111111
- *   node scripts/generate-jwt.js 11111111-1111-1111-1111-111111111111 custom-secret
+ *   node scripts/generate-jwt.js 11111111-1111-1111-1111-111111111111 a-generated-signing-key-at-least-32-bytes
  */
 
 const crypto = require('crypto');
 
 const userId = process.argv[2] || process.env.USER_ID || '11111111-1111-1111-1111-111111111111';
-const secret = process.argv[3] || process.env.JWT_SECRET || 'baseer-assistive-ai-default-secret-key-32-chars-long';
+const secret = (process.argv[3] ?? process.env.JWT_ACCESS_SECRET ?? process.env.JWT_SECRET)?.trim();
+if (!secret || Buffer.byteLength(secret) < 32) {
+  console.error('Set a JWT access signing key of at least 32 bytes.');
+  process.exit(1);
+}
 const expiresInSeconds = 7 * 24 * 60 * 60; // 7 days
 
 function base64UrlEncode(str) {
@@ -35,6 +39,7 @@ const header = {
 const now = Math.floor(Date.now() / 1000);
 const payload = {
   sub: userId,
+  type: 'access',
   iat: now,
   exp: now + expiresInSeconds,
 };
@@ -57,7 +62,6 @@ console.log('----------------------------------------------------');
 console.log('Baseer Test JWT Generated Successfully:');
 console.log('----------------------------------------------------');
 console.log(`User ID : ${userId}`);
-console.log(`Secret  : ${secret.length > 8 ? secret.slice(0, 4) + '...' + secret.slice(-4) : secret}`);
 console.log(`Expires : ${new Date((now + expiresInSeconds) * 1000).toISOString()}`);
 console.log('----------------------------------------------------');
 console.log(`Bearer Token:\n${token}\n`);

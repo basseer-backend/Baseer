@@ -3,7 +3,7 @@ import { Test, TestingModule } from '@nestjs/testing';
 import * as fs from 'fs';
 import request from 'supertest';
 import sharp from 'sharp';
-import { vi } from 'vitest';
+import { vi, beforeAll, afterAll } from 'vitest';
 import { AppErrorCode } from '../src/common/constants/error-codes';
 import { AppException } from '../src/common/exceptions/app.exception';
 import { HttpExceptionFilter } from '../src/common/filters/http-exception.filter';
@@ -17,9 +17,16 @@ import { OcrService } from '../src/modules/ocr/ocr.service';
 import { OcrTempStorageService } from '../src/modules/ocr/services/ocr-temp-storage.service';
 import { TaskStatus } from '../src/modules/tasks/enums/task-status.enum';
 import { TasksService } from '../src/modules/tasks/tasks.service';
-import { VisionController } from '../src/modules/vision/vision.controller';
+import { SceneController } from '../src/modules/vision/scene.controller';
+import { AiOrchestrator } from '../src/modules/inference/ai-orchestrator';
+import { UserPreferenceRepository } from '../src/database/repositories/user-preference.repository';
 
 describe('Real Request Path - Image Sanitizer Pipe & NestJS HTTP Pipeline', () => {
+  beforeAll(() => {
+    vi.stubEnv('BASEER_DEMO_RESULTS_ENABLED', 'true');
+  });
+  afterAll(() => vi.unstubAllEnvs());
+
   let app: INestApplication;
   let exifJpegBase64: string;
   let lastOcrBody: ImageInputDto | null = null;
@@ -81,15 +88,15 @@ describe('Real Request Path - Image Sanitizer Pipe & NestJS HTTP Pipeline', () =
     });
     OcrController.prototype.readDocument = wrappedRead as typeof origRead;
 
-    const origDescribe = VisionController.prototype.describeScene;
-    function wrappedDescribe(this: VisionController, body: ImageInputDto) {
+    const origDescribe = SceneController.prototype.describeScene;
+    function wrappedDescribe(this: SceneController, body: ImageInputDto) {
       lastVisionBody = body;
-      return origDescribe.apply(this, arguments as unknown as Parameters<VisionController['describeScene']>);
+      return origDescribe.apply(this, arguments as unknown as Parameters<SceneController['describeScene']>);
     }
     Reflect.getMetadataKeys(origDescribe).forEach((k) => {
       Reflect.defineMetadata(k, Reflect.getMetadata(k, origDescribe), wrappedDescribe);
     });
-    VisionController.prototype.describeScene = wrappedDescribe as typeof origDescribe;
+    SceneController.prototype.describeScene = wrappedDescribe as typeof origDescribe;
 
     tempStorage = new OcrTempStorageService();
     tempStorage.onModuleInit();
@@ -119,8 +126,10 @@ describe('Real Request Path - Image Sanitizer Pipe & NestJS HTTP Pipeline', () =
     };
 
     const moduleRef: TestingModule = await Test.createTestingModule({
-      controllers: [OcrController, VisionController],
+      controllers: [OcrController, SceneController],
       providers: [
+        { provide: AiOrchestrator, useValue: { infer: async () => ({ ok: true, result: {} }) } },
+        { provide: UserPreferenceRepository, useValue: { findByUserId: async () => ({ cloudAiConsent: true }) } },
         OcrService,
         { provide: OcrTempStorageService, useValue: tempStorage },
         { provide: TasksService, useValue: tasksServiceMock },
@@ -181,13 +190,28 @@ describe('Real Request Path - Image Sanitizer Pipe & NestJS HTTP Pipeline', () =
       expect(hasSanitizerPipe).toBe(true);
     });
 
-    it('verifies class-level ImageSanitizerPipe is attached to VisionController', () => {
-      const pipes = Reflect.getMetadata('__pipes__', VisionController) ?? [];
+    it('verifies class-level ImageSanitizerPipe is attached to SceneController', () => {
+      const pipes = Reflect.getMetadata('__pipes__', SceneController) ?? [];
       const hasSanitizerPipe = pipes.some(
         (p: unknown) => p instanceof ImageSanitizerPipe || p === ImageSanitizerPipe,
       );
       expect(hasSanitizerPipe).toBe(true);
     });
+  });
+
+  it.each(['', '?async=true'])('returns 503 for OCR when demo results are disabled (%s)', async (query) => {
+    vi.stubEnv('BASEER_DEMO_RESULTS_ENABLED', 'false');
+    try {
+      const response = await request(app.getHttpServer())
+        .post('/api/v1/ocr/read' + query)
+        .send({ imageBase64: exifJpegBase64 });
+      expect(response.status).toBe(503);
+      expect(response.body.errorCode).toBe(AppErrorCode.SERVICE_UNAVAILABLE);
+      expect(tasksServiceMock.createOrGet).not.toHaveBeenCalled();
+      expect(ocrQueueMock.add).not.toHaveBeenCalled();
+    } finally {
+      vi.stubEnv('BASEER_DEMO_RESULTS_ENABLED', 'true');
+    }
   });
 
   describe('OCR Sync Route (POST /api/v1/ocr/read) with method-level ImageSanitizerPipe', () => {

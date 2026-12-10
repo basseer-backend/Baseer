@@ -9,8 +9,10 @@ import { TransformInterceptor } from './common/interceptors/transform.intercepto
 import { HttpExceptionFilter } from './common/filters/http-exception.filter';
 import { AppException } from './common/exceptions/app.exception';
 import { AppErrorCode } from './common/constants/error-codes';
+import { validateJwtSigningKeys } from './common/helpers/jwt.helper';
 
 async function bootstrap() {
+  validateJwtSigningKeys();
   const app = await NestFactory.create(AppModule, {
     instrument: ObserveInstrument,
   });
@@ -112,9 +114,10 @@ async function bootstrap() {
 
   const port = process.env.PORT ?? 3000;
   await app.listen(port);
-  console.log(`Baseer Server running on: http://localhost:${port}/api/v1`);
+  const boundPort = app.getHttpServer().address().port;
+  console.log(`Baseer Server running on: http://localhost:${boundPort}/api/v1`);
   console.log(
-    `Swagger API Docs available at: http://localhost:${port}/api-docs`,
+    `Swagger API Docs available at: http://localhost:${boundPort}/api-docs`,
   );
 }
 

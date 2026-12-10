@@ -8,7 +8,7 @@ import {
   IAiVoiceAgentClient,
   RawAiAgentResponse,
 } from './ai-agent.interface';
-import { AppException } from '../../../common/exceptions/app.exception';
+import { InferenceError } from '../../inference/inference.types';
 import { AppErrorCode } from '../../../common/constants/error-codes';
 import { VoiceIntent } from '../../../common/enums';
 
@@ -17,33 +17,26 @@ export class HttpAiVoiceAgentClient
   extends BaseAiHttpClient
   implements IAiVoiceAgentClient
 {
-  private readonly classifyEndpoint: string;
-
-  constructor(configService: ConfigService) {
-    const baseUrl =
-      configService.get<string>('AI_VOICE_AGENT_URL') ||
-      configService.get<string>('AI_AGENT_URL') ||
-      'http://localhost:8000/api/v1';
-    const apiKey =
-      configService.get<string>('AI_VOICE_AGENT_API_KEY') ||
-      configService.get<string>('AI_AGENT_API_KEY');
-    const timeoutMs = parseInt(
-      configService.get<string>('AI_VOICE_AGENT_TIMEOUT_MS') ||
-      configService.get<string>('AI_AGENT_TIMEOUT_MS') ||
-      '4000',
-      10,
-    );
-
-    super({
-      serviceName: 'HttpAiVoiceAgentClient',
-      baseUrl,
-      apiKey,
-      timeoutMs: !isNaN(timeoutMs) && timeoutMs > 0 ? timeoutMs : 4000,
-    });
-
-    this.classifyEndpoint =
-      configService.get<string>('AI_VOICE_AGENT_CLASSIFY_PATH') ||
-      'intent/classify';
+  constructor(config: ConfigService) {
+    const base = config.get<string>('AI_VOICE_AGENT_URL') ?? config.get<string>('AI_AGENT_URL');
+    const rawTimeout = config.get<string>('AI_VOICE_AGENT_TIMEOUT_MS') ?? config.get<string>('AI_AGENT_TIMEOUT_MS') ?? '4000';
+    const timeoutMs = Number(rawTimeout);
+    if (!/^\d+$/.test(rawTimeout) || !Number.isSafeInteger(timeoutMs) || timeoutMs < 1 || timeoutMs > 2147483647) {
+      throw new Error('Invalid AI_VOICE_AGENT_TIMEOUT_MS');
+    }
+    const path = config.get<string>('AI_VOICE_AGENT_CLASSIFY_PATH') ?? 'intent/classify';
+    if (!/^\/?[a-zA-Z0-9_-]+(?:\/[a-zA-Z0-9_-]+)*$/.test(path)) throw new Error('Invalid AI_VOICE_AGENT_CLASSIFY_PATH');
+    let endpoint: string | undefined;
+    if (base?.trim()) {
+      let url: URL;
+      try { url = new URL(base); } catch { throw new Error('Invalid AI_VOICE_AGENT_URL'); }
+      if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password || url.search || url.hash) {
+        throw new Error('Invalid AI_VOICE_AGENT_URL');
+      }
+      url.pathname = url.pathname.replace(/\/+$/, '') + '/' + path.replace(/^\//, '');
+      endpoint = url.href;
+    }
+    super({ endpoint, timeoutMs, apiKey: config.get<string>('AI_VOICE_AGENT_API_KEY') ?? config.get<string>('AI_AGENT_API_KEY') });
   }
 
   /**
@@ -60,11 +53,7 @@ export class HttpAiVoiceAgentClient
       correlationId,
     };
 
-    const rawResponse = await this.postJson<
-      AiAgentClassificationRequest,
-      RawAiAgentResponse
-    >(this.classifyEndpoint, requestPayload, correlationId);
-
+    const rawResponse = await this.postJson(requestPayload, correlationId);
     return this.validateRuntimeResponse(rawResponse);
   }
 
@@ -76,22 +65,14 @@ export class HttpAiVoiceAgentClient
     raw: unknown,
   ): AiIntentClassificationResult {
     if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
-      this.logger.error('Runtime validation failed: AI response is not a valid JSON object');
-      throw new AppException(
-        AppErrorCode.SERVICE_UNAVAILABLE,
-        'استجابة خادم الذكاء الاصطناعي غير متطابقة مع عقد التكامل',
-      );
+      throw new InferenceError('invalid_response', AppErrorCode.SERVICE_UNAVAILABLE, false);
     }
 
     const payload = raw as RawAiAgentResponse;
 
     // 1. Intent validation: must be a non-empty string
     if (typeof payload.intent !== 'string' || payload.intent.trim() === '') {
-      this.logger.error('Runtime validation failed: missing or non-string intent');
-      throw new AppException(
-        AppErrorCode.SERVICE_UNAVAILABLE,
-        'استجابة خادم الذكاء الاصطناعي تفتقد حقل النية الصوتي',
-      );
+      throw new InferenceError('invalid_response', AppErrorCode.SERVICE_UNAVAILABLE, false);
     }
     const normalizedIntent = payload.intent.trim().toUpperCase();
     const canonicalIntents = Object.values(VoiceIntent) as string[];
@@ -116,7 +97,7 @@ export class HttpAiVoiceAgentClient
         : false;
 
     // 4. Entities validation: must be an object with string keys
-    const entities: AiAgentEntities = {};
+    const entities: AiAgentEntities = Object.create(null);
     if (
       payload.entities &&
       typeof payload.entities === 'object' &&

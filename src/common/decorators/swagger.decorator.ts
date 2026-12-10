@@ -10,64 +10,37 @@ import {
   ErrorResponseDto,
 } from '../interfaces/api-response.interface';
 
-/**
- * Decorator to wrap response DTO inside the standard Baseer SuccessResponse envelope
- */
-export function ApiOkEnvelope<T extends Type<unknown>>(
-  dataDto: T,
-  isArray = false,
-) {
-  return applyDecorators(
-    ApiExtraModels(SuccessResponseDto, dataDto),
-    ApiResponse({
-      status: HttpStatus.OK,
-      description: 'Successful operation',
-      schema: {
-        allOf: [
-          { $ref: getSchemaPath(SuccessResponseDto) },
-          {
-            properties: {
-              data: isArray
-                ? {
-                    type: 'array',
-                    items: { $ref: getSchemaPath(dataDto) },
-                  }
-                : {
-                    $ref: getSchemaPath(dataDto),
-                  },
-            },
-          },
-        ],
-      },
-    }),
-  );
+export function ApiOkEnvelope(dataDto: Type<unknown>, isArray = false) {
+  return apiSuccessEnvelope(HttpStatus.OK, 'Successful operation', dataDto, isArray);
 }
 
-/**
- * Decorator to wrap created response DTO inside the standard Baseer SuccessResponse envelope (HTTP 201)
- */
-export function ApiCreatedEnvelope<T extends Type<unknown>>(
-  dataDto: T,
+export function ApiCreatedEnvelope(dataDto: Type<unknown>, isArray = false) {
+  return apiSuccessEnvelope(HttpStatus.CREATED, 'Resource successfully created', dataDto, isArray);
+}
+
+export function ApiAcceptedEnvelope(dataDto: Type<unknown>) {
+  return apiSuccessEnvelope(HttpStatus.ACCEPTED, 'Asynchronous task accepted for processing', dataDto);
+}
+
+function apiSuccessEnvelope(
+  status: HttpStatus,
+  description: string,
+  dataDto: Type<unknown>,
   isArray = false,
 ) {
+  const item = { $ref: getSchemaPath(dataDto) };
+
   return applyDecorators(
     ApiExtraModels(SuccessResponseDto, dataDto),
     ApiResponse({
-      status: HttpStatus.CREATED,
-      description: 'Resource successfully created',
+      status,
+      description,
       schema: {
         allOf: [
           { $ref: getSchemaPath(SuccessResponseDto) },
           {
             properties: {
-              data: isArray
-                ? {
-                    type: 'array',
-                    items: { $ref: getSchemaPath(dataDto) },
-                  }
-                : {
-                    $ref: getSchemaPath(dataDto),
-                  },
+              data: isArray ? { type: 'array', items: item } : item,
             },
           },
         ],

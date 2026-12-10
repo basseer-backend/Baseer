@@ -168,7 +168,7 @@
       ],
       "retry": "none",
       "messageKey": "consent_required",
-      "fallbackMessage": "Cloud AI consent is required to use voice commands."
+      "fallbackMessage": "Cloud AI consent is required to use this feature."
     },
     {
       "code": "ERR_UNSUPPORTED_AUDIO_FORMAT",

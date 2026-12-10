@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { AuthService } from './auth.service';
 import { UserRepository } from '../../database/repositories/user.repository';
 import { AuthSessionRepository } from '../../database/repositories/auth-session.repository';
@@ -33,7 +33,10 @@ describe('AuthService', () => {
     updatedAt: new Date(),
   };
 
+  afterEach(() => vi.unstubAllEnvs());
+
   beforeEach(() => {
+    vi.stubEnv('JWT_SECRET', 'auth-service-test-key-over-32-bytes');
     userRepo = {
       findById: vi.fn(),
     };
@@ -48,6 +51,7 @@ describe('AuthService', () => {
       transaction: vi.fn(async (cb) => {
         const manager = {
           create: vi.fn((_entity, data) => ({ id: 'new-id', ...data })),
+          update: vi.fn().mockResolvedValue({ affected: 1 }),
           save: vi.fn((_entity, entity) => Promise.resolve(entity)),
         };
         return cb(manager);

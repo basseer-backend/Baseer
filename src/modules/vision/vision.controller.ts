@@ -1,8 +1,6 @@
 import { Controller, Post, Body, HttpCode, HttpStatus, UseGuards, UsePipes } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { ImageInputDto } from '../../common/dto/image-input.dto';
-import { SceneDescriptionDto } from './dto/scene-description.dto';
-import { CurrencyResultDto } from './dto/currency-result.dto';
 import { ColorResultDto } from './dto/color-result.dto';
 import { TrafficSignResultDto } from './dto/traffic-sign-result.dto';
 import { FaceExpressionResultDto } from './dto/face-expression-result.dto';
@@ -13,6 +11,7 @@ import {
   ApiErrorExamples,
 } from '../../common/decorators/swagger.decorator';
 import { AppErrorCode } from '../../common/constants/error-codes';
+import { requireDemoResults } from '../../common/helpers/demo-results.helper';
 import { validateImageInput } from '../../common/helpers/image-validation.helper';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { ImageSanitizerPipe } from '../../common/pipes/image-sanitizer.pipe';
@@ -23,63 +22,6 @@ import { ImageSanitizerPipe } from '../../common/pipes/image-sanitizer.pipe';
 @UsePipes(ImageSanitizerPipe)
 @Controller('vision')
 export class VisionController {
-  @Post('describe')
-  @HttpCode(HttpStatus.OK)
-  @ApiOperation({
-    summary: 'Describe objects and general scene in front of user',
-    description:
-      'Provides full Arabic contextual description of surroundings. Fake test triggers: "blurry", "dark", "unsupported", "toolarge", "lowconfidence", "timeout".',
-  })
-  @ApiOkEnvelope(SceneDescriptionDto)
-  @ApiErrorExamples(
-    AppErrorCode.UNAUTHORIZED,
-    AppErrorCode.IMAGE_BLURRY,
-    AppErrorCode.IMAGE_TOO_DARK,
-    AppErrorCode.UNSUPPORTED_IMAGE_FORMAT,
-    AppErrorCode.LOW_CONFIDENCE,
-    AppErrorCode.REQUEST_TIMEOUT,
-    AppErrorCode.VALIDATION_FAILED,
-    AppErrorCode.FILE_TOO_LARGE,
-  )
-  describeScene(@Body() body: ImageInputDto): SceneDescriptionDto {
-    validateImageInput(body.imageBase64);
-    return {
-      description:
-        'أمامك طاولة خشبية عليها زجاجة ماء ومفتاح، وعلى يمينك مقعد فارغ',
-      detectedObjects: ['table', 'bottle', 'key', 'chair'],
-      confidence: 0.92,
-    };
-  }
-
-  @Post('currency')
-  @HttpCode(HttpStatus.OK)
-  @ApiOperation({
-    summary: 'Recognize Egyptian currency banknotes',
-    description:
-      'Identifies Egyptian banknotes with value and verbal announcement. Fake test triggers: "blurry", "dark", "unsupported", "toolarge", "lowconfidence", "timeout".',
-  })
-  @ApiOkEnvelope(CurrencyResultDto)
-  @ApiErrorExamples(
-    AppErrorCode.UNAUTHORIZED,
-    AppErrorCode.IMAGE_BLURRY,
-    AppErrorCode.IMAGE_TOO_DARK,
-    AppErrorCode.UNSUPPORTED_IMAGE_FORMAT,
-    AppErrorCode.LOW_CONFIDENCE,
-    AppErrorCode.REQUEST_TIMEOUT,
-    AppErrorCode.VALIDATION_FAILED,
-    AppErrorCode.FILE_TOO_LARGE,
-  )
-  recognizeCurrency(@Body() body: ImageInputDto): CurrencyResultDto {
-    validateImageInput(body.imageBase64);
-    return {
-      denomination: 50,
-      currency: 'EGP',
-      spokenAnnouncement: 'خمسون جنيهاً مصرياً',
-      condition: 'New Banknote',
-      confidence: 0.98,
-    };
-  }
-
   @Post('color')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({
@@ -180,8 +122,10 @@ export class VisionController {
     AppErrorCode.REQUEST_TIMEOUT,
     AppErrorCode.VALIDATION_FAILED,
     AppErrorCode.FILE_TOO_LARGE,
+    AppErrorCode.SERVICE_UNAVAILABLE,
   )
   detectObstacles(@Body() body: ImageInputDto): ObstacleResultDto {
+    requireDemoResults();
     validateImageInput(body.imageBase64);
     return {
       hazardDetected: true,

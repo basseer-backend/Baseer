@@ -5,6 +5,7 @@
 .env.*
 config/.env*
 !config/.env.example
+config/.env.example
 
 *.log
 # compiled output

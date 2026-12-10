@@ -60,6 +60,7 @@ describe('PreferencesService', () => {
           voiceWakeWordEnabled: data.voiceWakeWordEnabled ?? false,
           cloudAiConsent: data.cloudAiConsent ?? false,
           diagnosticAnalyticsConsent: data.diagnosticAnalyticsConsent ?? false,
+          privacyPolicyAccepted: data.privacyPolicyAccepted ?? null,
           consentPolicyVersion: data.consentPolicyVersion ?? null,
           consentUpdatedAt: data.consentUpdatedAt ?? null,
           updatedAt: data.updatedAt ?? new Date(),
@@ -266,6 +267,40 @@ describe('PreferencesService', () => {
       expect(dbRecord.cloudAiConsent).toBe(false);
       expect(dbRecord.diagnosticAnalyticsConsent).toBe(true);
       expect(dbRecord.consentPolicyVersion).toBe('2.0');
+    });
+
+    it.each([true, false])('reads back an explicit privacy choice of %s', async (accepted) => {
+      const decision = { consentType: ConsentType.PRIVACY_POLICY, accepted, policyVersion: '1.0' };
+      const updated = await service.updateConsents(testUserId, { consents: [decision] });
+
+      expect((await service.getConsents(testUserId)).consents).toContainEqual({
+        ...decision,
+        updatedAt: updated.updatedAt,
+      });
+    });
+
+    it('reports unknown privacy decisions on version change and on historical rows', async () => {
+      await service.updateConsents(testUserId, {
+        consents: [{ consentType: ConsentType.PRIVACY_POLICY, accepted: true, policyVersion: '1.0' }],
+      });
+      await service.updateConsents(testUserId, {
+        consents: [{ consentType: ConsentType.CLOUD_AI, accepted: true, policyVersion: '2.0' }],
+      });
+
+      const unknown = {
+        consentType: ConsentType.PRIVACY_POLICY,
+        accepted: false,
+        policyVersion: null,
+        updatedAt: null,
+      };
+      const stored = preferencesStore.get(testUserId)!;
+      expect(stored.privacyPolicyAccepted).toBeNull();
+      expect((await service.getConsents(testUserId)).consents).toContainEqual(unknown);
+
+      // Rows written before the migration only recorded the overall policy version.
+      preferencesStore.set(testUserId, { ...stored, privacyPolicyAccepted: null, consentPolicyVersion: 'legacy' });
+      expect(await service.getConsents(testUserId)).toMatchObject({ policyVersion: 'legacy' });
+      expect((await service.getConsents(testUserId)).consents).toContainEqual(unknown);
     });
 
     it('should reject batch consent request with conflicting policy versions', async () => {

@@ -21,7 +21,7 @@
     "test:watch": "vitest",
     "test:cov": "vitest run --coverage",
     "test:debug": "vitest --inspect-brk --no-file-parallelism",
-    "test:e2e": "vitest run --config ./vitest.config.e2e.ts",
+    "test:e2e": "npm run build && vitest run --config ./vitest.config.e2e.ts",
     "typeorm": "node ./node_modules/typeorm/cli.js",
     "seed": "npm run build && node dist/database/seeds/run-seeds.js",
     "jwt:generate": "node scripts/generate-jwt.js",

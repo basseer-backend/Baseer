@@ -19,6 +19,7 @@ import { AppErrorCode } from '../../common/constants/error-codes';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { TokenBucketRateLimitGuard } from '../../common/guards/token-bucket-rate-limit.guard';
 import { RateLimit } from '../../common/decorators/rate-limit.decorator';
+import { CurrentUserId } from '../../common/decorators/current-user.decorator';
 
 @ApiTags('Voice Assistant')
 @ApiBearerAuth('JWT')
@@ -49,6 +50,7 @@ export class VoiceController {
   @ApiErrorExamples(
     AppErrorCode.UNAUTHORIZED,
     AppErrorCode.TOO_MANY_REQUESTS,
+    AppErrorCode.CONSENT_REQUIRED,
     AppErrorCode.INTENT_NOT_RECOGNIZED,
     AppErrorCode.LOW_CONFIDENCE,
     AppErrorCode.REQUEST_TIMEOUT,
@@ -57,8 +59,9 @@ export class VoiceController {
   )
   processCommand(
     @Body() body: VoiceCommandDto,
+    @CurrentUserId() userId: string,
     @Headers('x-correlation-id') correlationId?: string,
   ): Promise<VoiceCommandResultDto> {
-    return this.voiceAssistantService.processCommand(body, correlationId);
+    return this.voiceAssistantService.processCommand(body, userId, correlationId);
   }
 }

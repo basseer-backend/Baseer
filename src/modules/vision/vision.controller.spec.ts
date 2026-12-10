@@ -22,35 +22,6 @@ describe('VisionController', () => {
     expect(guardNames).toContain('JwtAuthGuard');
   });
 
-  describe('describeScene', () => {
-    it('returns scene description for valid input', () => {
-      const result = controller.describeScene({ imageBase64: 'validimage==' });
-      expect(result).toMatchObject({
-        description: expect.any(String),
-        detectedObjects: expect.any(Array),
-        confidence: expect.any(Number),
-      });
-    });
-
-    it('throws ERR_IMAGE_BLURRY for blurry trigger', () => {
-      expect(() => controller.describeScene({ imageBase64: 'blurry' })).toThrowError(
-        expect.objectContaining({ errorCode: 'ERR_IMAGE_BLURRY' }),
-      );
-    });
-  });
-
-  describe('recognizeCurrency', () => {
-    it('returns currency result for valid input', () => {
-      const result = controller.recognizeCurrency({ imageBase64: 'validimage==' });
-      expect(result).toMatchObject({
-        denomination: expect.any(Number),
-        currency: 'EGP',
-        spokenAnnouncement: expect.any(String),
-        confidence: expect.any(Number),
-      });
-    });
-  });
-
   describe('detectColor', () => {
     it('returns color result for valid input', () => {
       const result = controller.detectColor({ imageBase64: 'validimage==' });

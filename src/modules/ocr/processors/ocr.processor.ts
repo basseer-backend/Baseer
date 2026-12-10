@@ -1,3 +1,5 @@
+import { AiOrchestrator } from '../../inference/ai-orchestrator';
+import { InferenceError } from '../../inference/inference.types';
 import { Logger, OnApplicationBootstrap, Optional } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { OnWorkerEvent, Processor, WorkerHost } from '@nestjs/bullmq';
@@ -33,6 +35,7 @@ export class OcrProcessor
     private readonly ocrTempStorage: OcrTempStorageService,
     private readonly tasksService: TasksService,
     private readonly modelRuns: TaskModelRunsService,
+    private readonly inference: AiOrchestrator,
     @Optional() private readonly configService?: ConfigService,
   ) {
     super();
@@ -196,10 +199,11 @@ export class OcrProcessor
       const attemptId = createHash('sha256')
         .update(JSON.stringify([taskId, job.id, job.attemptsStarted]))
         .digest('hex').slice(0, 32);
-      this.ocrService.validateImage(imageBase64);
-      const { result, runId } = await this.modelRuns.invoke(taskId,
-        { modelKey: 'ocr-document-reading-demo', attemptId },
-        () => this.ocrService.processImage(imageBase64));
+      const inference = await this.inference.infer({ capability: 'document_ocr', input: { imageBase64 } },
+        { taskId, attemptId });
+      if (!inference.ok) throw new InferenceError(inference.reason, inference.code, inference.retryable);
+      const { result, runId } = inference;
+      if (!runId) throw new AppException(AppErrorCode.INTERNAL_SERVER_ERROR);
 
       // 6. Check task state before committing (cooperative cancellation)
       const freshState = await this.tasksService.getForUser(userId, taskId);
@@ -239,7 +243,7 @@ export class OcrProcessor
       await this.ocrTempStorage.deleteTempImage(tempFilePath);
     } catch (error: any) {
       const processingTimeMs = Date.now() - startTime;
-      const isRetryable = this.ocrService.isRetryableError(error);
+      const isRetryable = error instanceof InferenceError ? error.retryable : this.ocrService.isRetryableError(error);
       const maxAttempts = job.opts.attempts || DEFAULT_OCR_JOB_ATTEMPTS;
       const currentAttempt = job.attemptsMade + 1;
 

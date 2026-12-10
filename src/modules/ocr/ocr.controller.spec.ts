@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { describe, it, expect, beforeEach, vi, afterEach } from 'vitest';
 import { Test, TestingModule } from '@nestjs/testing';
 import { HttpStatus } from '@nestjs/common';
 import { OcrController } from './ocr.controller';
@@ -12,6 +12,11 @@ import { AppErrorCode } from '../../common/constants/error-codes';
 import { AppException } from '../../common/exceptions/app.exception';
 
 describe('OcrController', () => {
+  beforeEach(() => {
+    vi.stubEnv('BASEER_DEMO_RESULTS_ENABLED', 'true');
+  });
+  afterEach(() => vi.unstubAllEnvs());
+
   let controller: OcrController;
   let ocrService: OcrService;
   let tempStorage: OcrTempStorageService;

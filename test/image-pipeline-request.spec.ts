@@ -3,7 +3,7 @@ import { Test, TestingModule } from '@nestjs/testing';
 import * as fs from 'fs';
 import request from 'supertest';
 import sharp from 'sharp';
-import { vi } from 'vitest';
+import { vi, beforeAll, afterAll } from 'vitest';
 import { AppErrorCode } from '../src/common/constants/error-codes';
 import { AppException } from '../src/common/exceptions/app.exception';
 import { HttpExceptionFilter } from '../src/common/filters/http-exception.filter';
@@ -20,6 +20,11 @@ import { TasksService } from '../src/modules/tasks/tasks.service';
 import { VisionController } from '../src/modules/vision/vision.controller';
 
 describe('Real Request Path - Image Sanitizer Pipe & NestJS HTTP Pipeline', () => {
+  beforeAll(() => {
+    vi.stubEnv('BASEER_DEMO_RESULTS_ENABLED', 'true');
+  });
+  afterAll(() => vi.unstubAllEnvs());
+
   let app: INestApplication;
   let exifJpegBase64: string;
   let lastOcrBody: ImageInputDto | null = null;
@@ -188,6 +193,21 @@ describe('Real Request Path - Image Sanitizer Pipe & NestJS HTTP Pipeline', () =
       );
       expect(hasSanitizerPipe).toBe(true);
     });
+  });
+
+  it.each(['', '?async=true'])('returns 503 for OCR when demo results are disabled (%s)', async (query) => {
+    vi.stubEnv('BASEER_DEMO_RESULTS_ENABLED', 'false');
+    try {
+      const response = await request(app.getHttpServer())
+        .post('/api/v1/ocr/read' + query)
+        .send({ imageBase64: exifJpegBase64 });
+      expect(response.status).toBe(503);
+      expect(response.body.errorCode).toBe(AppErrorCode.SERVICE_UNAVAILABLE);
+      expect(tasksServiceMock.createOrGet).not.toHaveBeenCalled();
+      expect(ocrQueueMock.add).not.toHaveBeenCalled();
+    } finally {
+      vi.stubEnv('BASEER_DEMO_RESULTS_ENABLED', 'true');
+    }
   });
 
   describe('OCR Sync Route (POST /api/v1/ocr/read) with method-level ImageSanitizerPipe', () => {

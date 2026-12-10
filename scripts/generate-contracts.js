@@ -64,6 +64,8 @@ function writeJson(filePath, data) {
 }
 
 async function generate() {
+  process.env.NODE_ENV = 'test';
+  process.env.BASEER_DEMO_RESULTS_ENABLED = 'true';
   // 1. contract-version.txt
   const versionEol =
     (fs.existsSync(versionFile) &&

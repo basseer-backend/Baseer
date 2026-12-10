@@ -262,11 +262,13 @@ export class TasksService {
     id: string,
     resultPayload?: Record<string, any>,
     processingTimeMs?: number,
+    modelRunId?: string,
   ): Promise<RedisTaskState> {
     const updated = await this.redisTaskStore.completeWithResult(
       id,
       resultPayload || {},
       processingTimeMs,
+      modelRunId,
     );
 
     try {

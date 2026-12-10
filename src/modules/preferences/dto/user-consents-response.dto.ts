@@ -18,7 +18,7 @@ export class UserConsentItemResponseDto {
   @ApiProperty({
     example: '1.0',
     nullable: true,
-    description: 'Policy version for this decision. A null privacy policy version means no explicit decision is recorded.',
+    description: 'Policy version corresponding to this consent response',
   })
   policyVersion: string | null;
 

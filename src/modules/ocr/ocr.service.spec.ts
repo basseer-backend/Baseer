@@ -1,14 +1,9 @@
-import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { describe, it, expect, beforeEach } from 'vitest';
 import { OcrService } from './ocr.service';
 import { AppErrorCode } from '../../common/constants/error-codes';
 import { AppException } from '../../common/exceptions/app.exception';
 
 describe('OcrService', () => {
-  beforeEach(() => {
-    vi.stubEnv('BASEER_DEMO_RESULTS_ENABLED', 'true');
-  });
-  afterEach(() => vi.unstubAllEnvs());
-
   let service: OcrService;
 
   beforeEach(() => {

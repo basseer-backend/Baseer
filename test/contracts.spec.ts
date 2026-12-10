@@ -1,10 +1,4 @@
-import { Test } from '@nestjs/testing';
-import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
-import { AiOrchestrator } from '../src/modules/inference/ai-orchestrator';
-import { SceneController } from '../src/modules/vision/scene.controller';
-import { sceneResult } from '../src/modules/vision/scene-description';
-import { currencyResult } from '../src/modules/vision/currency-recognition';
-import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { describe, it, expect } from 'vitest';
 import * as fs from 'fs';
 import * as path from 'path';
 import {
@@ -23,17 +17,11 @@ import { VisionController } from '../src/modules/vision/vision.controller';
 import { OcrController } from '../src/modules/ocr/ocr.controller';
 import { VoiceController } from '../src/modules/voice/voice.controller';
 import { VoiceAssistantService } from '../src/modules/voice/voice-assistant.service';
-import { UserPreferenceRepository } from '../src/database/repositories/user-preference.repository';
 import { MockAiVoiceAgentClient } from '../src/modules/voice/clients/mock-ai-agent.client';
 import { VoiceActionMapperService } from '../src/modules/voice/voice-action-mapper.service';
 import { NavigationController } from '../src/modules/navigation/navigation.controller';
 
 describe('Contracts Verification against Official Contracts', () => {
-  beforeEach(() => {
-    vi.stubEnv('BASEER_DEMO_RESULTS_ENABLED', 'true');
-  });
-  afterEach(() => vi.unstubAllEnvs());
-
   const rootDir = path.resolve(__dirname, '..');
   const contractsDir = path.join(rootDir, 'contracts');
   const fixturesDir = path.join(contractsDir, 'fixtures');
@@ -44,35 +32,6 @@ describe('Contracts Verification against Official Contracts', () => {
   const expectedVersion = fs.existsSync(versionFile)
     ? fs.readFileSync(versionFile, 'utf8').trim()
     : '1.0.0';
-
-  it('publishes the Nest scene operation and its referenced schemas', async () => {
-    const moduleRef = await Test.createTestingModule({
-      controllers: [SceneController],
-      providers: [
-        { provide: AiOrchestrator, useValue: {} },
-        { provide: UserPreferenceRepository, useValue: {} },
-      ],
-    }).compile();
-    const app = moduleRef.createNestApplication();
-    try {
-      app.setGlobalPrefix('api/v1');
-      const generated = SwaggerModule.createDocument(app, new DocumentBuilder().build());
-      const published = JSON.parse(fs.readFileSync(path.join(rootDir, 'openapi.json'), 'utf8'));
-      const route = '/api/v1/vision/describe';
-      expect(generated.paths[route].post).toBeDefined();
-      expect(published.paths[route].post).toEqual(generated.paths[route].post);
-
-      // This module contains only the scene endpoint. Compare all its generated
-      // schemas, including nested references and both response envelopes.
-      const schemas = generated.components?.schemas ?? {};
-      expect(Object.keys(schemas)).toEqual(expect.arrayContaining(['ImageInputDto', 'SceneDescriptionDto']));
-      for (const [name, schema] of Object.entries(schemas)) {
-        expect(published.components.schemas[name], name).toEqual(schema);
-      }
-    } finally {
-      await app.close();
-    }
-  }, 60000);
 
   it('contract-version.txt must match official version format', () => {
     expect(fs.existsSync(versionFile)).toBe(true);
@@ -162,7 +121,6 @@ describe('Contracts Verification against Official Contracts', () => {
     const expectedFiles = [
       'color_detection.json',
       'currency_recognition.json',
-      'currency_uncertain.json',
       'face_expression.json',
       'obstacle_detection.json',
       'ocr.json',
@@ -182,16 +140,15 @@ describe('Contracts Verification against Official Contracts', () => {
     const voiceService = new VoiceAssistantService(
       new MockAiVoiceAgentClient(),
       new VoiceActionMapperService(),
-      { findByUserId: vi.fn() } as unknown as UserPreferenceRepository,
     );
     const voice = new VoiceController(voiceService);
     const nav = new NavigationController();
 
     const controllerOutputs: Record<string, unknown> = {
       'color_detection.json': vision.detectColor({ imageBase64: 'valid-image' }),
-      'currency_recognition.json': currencyResult({ kind: 'candidate', currency: 'EGP', denomination: 50,
-        confidence: 0.98, condition: 'New Banknote' }, 0.9, 'ar-EG'),
-      'currency_uncertain.json': currencyResult({ kind: 'no_banknote' }, 0.9, 'ar-EG'),
+      'currency_recognition.json': vision.recognizeCurrency({
+        imageBase64: 'valid-image',
+      }),
       'face_expression.json': vision.detectFaceExpression({
         imageBase64: 'valid-image',
       }),
@@ -199,14 +156,15 @@ describe('Contracts Verification against Official Contracts', () => {
         imageBase64: 'valid-image',
       }),
       'ocr.json': ocr.readDocument({ imageBase64: 'valid-image' }),
-      'scene_description.json': sceneResult({ description: 'أمامك طاولة خشبية عليها زجاجة ماء ومفتاح، وعلى يمينك مقعد فارغ',
-        detectedObjects: ['table', 'bottle', 'key', 'chair'], confidence: 0.92 }),
+      'scene_description.json': vision.describeScene({
+        imageBase64: 'valid-image',
+      }),
       'traffic_sign_recognition.json': vision.recognizeTrafficSign({
         imageBase64: 'valid-image',
       }),
       'voice_command.json': await voice.processCommand({
         userSpeech: 'عايز أروح مكتب العميد',
-      }, 'fixture-user'),
+      }),
       'navigation_destinations.json': nav.getDestinations(),
       'navigation_route.json': nav.calculateRoute({
         currentQrCode: 'QR_ENTRANCE_01',

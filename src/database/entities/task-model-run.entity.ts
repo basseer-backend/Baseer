@@ -50,11 +50,11 @@ export class TaskModelRun {
   })
   taskExecution: TaskExecution;
 
-  @Column({ name: 'model_version_id', type: 'uuid', nullable: true })
-  modelVersionId: string | null;
+  @Column({ name: 'model_version_id', type: 'uuid' })
+  modelVersionId: string;
 
   @ManyToOne(() => AiModelVersion, (modelVersion) => modelVersion.taskModelRuns, {
-    nullable: true,
+    nullable: false,
     onDelete: 'RESTRICT',
   })
   @JoinColumn({
@@ -62,19 +62,7 @@ export class TaskModelRun {
     referencedColumnName: 'id',
     foreignKeyConstraintName: 'fk_task_model_runs_model_version',
   })
-  modelVersion: AiModelVersion | null;
-
-  @Column({ name: 'model_key', type: 'varchar', length: 96, nullable: true })
-  modelKey: string | null;
-
-  @Column({ name: 'version_label', type: 'varchar', length: 96, nullable: true })
-  versionLabel: string | null;
-
-  @Column({ name: 'version_source', type: 'varchar', length: 10, nullable: true })
-  versionSource: 'provider' | 'configured' | null;
-
-  @Column({ name: 'supplied_final_answer', type: 'boolean', default: false })
-  suppliedFinalAnswer: boolean;
+  modelVersion: AiModelVersion;
 
   @Column({ name: 'run_role', type: 'varchar', length: 8 })
   runRole: string;

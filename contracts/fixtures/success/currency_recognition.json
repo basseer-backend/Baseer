@@ -2,13 +2,11 @@
   "success": true,
   "statusCode": 200,
   "data": {
-    "status": "recognized",
     "denomination": 50,
     "currency": "EGP",
-    "spokenAnnouncement": "الفئة المقدّرة: 50 جنيه مصري. الخدمة تقدّر فئة الورقة من الصورة ولا تتحقق من أصالتها.",
+    "spokenAnnouncement": "خمسون جنيهاً مصرياً",
     "condition": "New Banknote",
-    "confidence": 0.98,
-    "disclaimer": "الخدمة تقدّر فئة الورقة من الصورة ولا تتحقق من أصالتها."
+    "confidence": 0.98
   },
   "timestamp": "2026-11-13T10:30:00.000Z"
 }

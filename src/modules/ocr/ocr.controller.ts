@@ -18,6 +18,7 @@ import {
   ApiBearerAuth,
   ApiQuery,
   ApiHeader,
+  ApiResponse,
 } from '@nestjs/swagger';
 import { Response } from 'express';
 import { InjectQueue } from '@nestjs/bullmq';
@@ -28,12 +29,10 @@ import { ImageInputDto } from '../../common/dto/image-input.dto';
 import { OcrResultDto } from './dto/ocr-result.dto';
 import {
   ApiOkEnvelope,
-  ApiAcceptedEnvelope,
   ApiErrorExamples,
 } from '../../common/decorators/swagger.decorator';
 import { CurrentUserId } from '../../common/decorators/current-user.decorator';
 import { AppErrorCode } from '../../common/constants/error-codes';
-import { requireDemoResults } from '../../common/helpers/demo-results.helper';
 import { AppException } from '../../common/exceptions/app.exception';
 import { validateImageInput } from '../../common/helpers/image-validation.helper';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
@@ -88,7 +87,11 @@ export class OcrController {
       'Optional client-provided UUID for task idempotency when async=true.',
   })
   @ApiOkEnvelope(OcrResultDto)
-  @ApiAcceptedEnvelope(TaskResponseDto)
+  @ApiResponse({
+    status: HttpStatus.ACCEPTED,
+    description: 'Asynchronous OCR task accepted for processing',
+    type: TaskResponseDto,
+  })
   @ApiErrorExamples(
     AppErrorCode.UNAUTHORIZED,
     AppErrorCode.IMAGE_BLURRY,
@@ -100,7 +103,6 @@ export class OcrController {
     AppErrorCode.VALIDATION_FAILED,
     AppErrorCode.FILE_TOO_LARGE,
     AppErrorCode.INTERNAL_SERVER_ERROR,
-    AppErrorCode.SERVICE_UNAVAILABLE,
   )
   @UsePipes(ImageSanitizerPipe)
   readDocument(
@@ -135,7 +137,6 @@ export class OcrController {
     }
 
     // --- Asynchronous Path (BullMQ + Redis 7200s Task Lifecycle) ---
-    requireDemoResults();
     return this.processAsyncDocument(
       body,
       clientTaskIdHeader,

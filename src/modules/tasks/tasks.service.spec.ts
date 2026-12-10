@@ -307,7 +307,6 @@ describe('TasksService', () => {
         mockTaskId,
         ocrResult,
         150,
-        undefined,
       );
 
       // Verify PostgreSQL update contains ONLY operational metadata, NOT extractedText!

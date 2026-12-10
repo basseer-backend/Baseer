@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { DataSource, IsNull, MoreThan } from 'typeorm';
+import { DataSource } from 'typeorm';
 import * as crypto from 'crypto';
 import { UserRepository } from '../../database/repositories/user.repository';
 import { AuthSessionRepository } from '../../database/repositories/auth-session.repository';
@@ -79,8 +79,9 @@ export class AuthService {
    */
   async refresh(dto: RefreshTokenDto): Promise<TokenBundleDto> {
     // 1. Verify token signature, structure, and expiration
+    let payload;
     try {
-      verifyRefreshToken(dto.refreshToken);
+      payload = verifyRefreshToken(dto.refreshToken);
     } catch {
       throw new AppException(
         AppErrorCode.UNAUTHORIZED,
@@ -129,20 +130,9 @@ export class AuthService {
 
     // 6. Perform atomic token rotation
     return this.dataSource.transaction(async (manager) => {
-      const now = new Date();
-      const consumed = await manager.update(
-        AuthSession,
-        {
-          id: session.id,
-          rotatedAt: IsNull(),
-          revokedAt: IsNull(),
-          expiresAt: MoreThan(now),
-        },
-        { rotatedAt: now },
-      );
-      if (consumed.affected !== 1) {
-        throw new AppException(AppErrorCode.UNAUTHORIZED);
-      }
+      // Mark current session as rotated
+      session.rotatedAt = new Date();
+      await manager.save(AuthSession, session);
 
       // Generate new rotated tokens within the SAME token family
       const newAccessToken = signAccessToken({

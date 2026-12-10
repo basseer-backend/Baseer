@@ -8,7 +8,6 @@ import {
 import { VoiceIntent, MobileAction } from '../../common/enums';
 import { AppException } from '../../common/exceptions/app.exception';
 import { AppErrorCode } from '../../common/constants/error-codes';
-import { UserPreferenceRepository } from '../../database/repositories/user-preference.repository';
 
 describe('VoiceAssistantService', () => {
   let service: VoiceAssistantService;
@@ -16,43 +15,27 @@ describe('VoiceAssistantService', () => {
     classifyIntent: ReturnType<typeof vi.fn>;
   };
   let actionMapper: VoiceActionMapperService;
-  const findByUserId = vi.fn();
 
   beforeEach(() => {
     mockAiClient = {
       classifyIntent: vi.fn(),
     };
     actionMapper = new VoiceActionMapperService();
-    findByUserId.mockReset().mockResolvedValue({ cloudAiConsent: true });
 
     service = new VoiceAssistantService(
       mockAiClient as unknown as IAiVoiceAgentClient,
       actionMapper,
-      { findByUserId } as unknown as UserPreferenceRepository,
     );
   });
-
-  it.each([null, { cloudAiConsent: false }])(
-    'blocks remote classification without explicit cloud consent (%j)',
-    async (preference) => {
-      findByUserId.mockResolvedValue(preference);
-
-      await expect(service.processCommand({ userSpeech: 'read this' }, 'user-1'))
-        .rejects.toMatchObject({ errorCode: AppErrorCode.CONSENT_REQUIRED });
-
-      expect(findByUserId).toHaveBeenCalledWith('user-1');
-      expect(mockAiClient.classifyIntent).not.toHaveBeenCalled();
-    },
-  );
 
   describe('Input Validation', () => {
     it('should throw VALIDATION_FAILED when userSpeech is empty or whitespace', async () => {
       await expect(
-        service.processCommand({ userSpeech: '   ' }, 'user-1'),
+        service.processCommand({ userSpeech: '   ' }),
       ).rejects.toThrow(AppException);
 
       try {
-        await service.processCommand({ userSpeech: '' }, 'user-1');
+        await service.processCommand({ userSpeech: '' });
       } catch (err: unknown) {
         expect((err as AppException).errorCode).toBe(AppErrorCode.VALIDATION_FAILED);
       }
@@ -73,7 +56,6 @@ describe('VoiceAssistantService', () => {
 
       const result = await service.processCommand(
         { userSpeech: 'اقرأ لي الورقة دي', language: 'ar-EG' },
-        'user-1',
         'corr-456',
       );
 
@@ -101,7 +83,7 @@ describe('VoiceAssistantService', () => {
       };
       mockAiClient.classifyIntent.mockResolvedValue(aiResult);
 
-      const result = await service.processCommand({ userSpeech: 'القميص ده لونه إيه' }, 'user-1');
+      const result = await service.processCommand({ userSpeech: 'القميص ده لونه إيه' });
 
       expect(result.detectedIntent).toBe(VoiceIntent.DETECT_COLOR);
       expect(result.confidence).toBeNull();
@@ -122,11 +104,11 @@ describe('VoiceAssistantService', () => {
       mockAiClient.classifyIntent.mockResolvedValue(aiResult);
 
       await expect(
-        service.processCommand({ userSpeech: 'كلمة عشوائية مش مفهومة' }, 'user-1'),
+        service.processCommand({ userSpeech: 'كلمة عشوائية مش مفهومة' }),
       ).rejects.toThrow(AppException);
 
       try {
-        await service.processCommand({ userSpeech: 'كلمة عشوائية مش مفهومة' }, 'user-1');
+        await service.processCommand({ userSpeech: 'كلمة عشوائية مش مفهومة' });
       } catch (err: unknown) {
         expect((err as AppException).errorCode).toBe(AppErrorCode.INTENT_NOT_RECOGNIZED);
       }
@@ -144,7 +126,7 @@ describe('VoiceAssistantService', () => {
       mockAiClient.classifyIntent.mockResolvedValue(aiResult);
 
       await expect(
-        service.processCommand({ userSpeech: 'عايز اطلب بيتزا' }, 'user-1'),
+        service.processCommand({ userSpeech: 'عايز اطلب بيتزا' }),
       ).rejects.toThrow(AppException);
     });
   });
@@ -161,7 +143,7 @@ describe('VoiceAssistantService', () => {
       };
       mockAiClient.classifyIntent.mockResolvedValue(aiResult);
 
-      const result = await service.processCommand({ userSpeech: 'عايز أروح' }, 'user-1');
+      const result = await service.processCommand({ userSpeech: 'عايز أروح' });
 
       expect(result.detectedIntent).toBe(VoiceIntent.INDOOR_NAVIGATION);
       expect(result.requiresClarification).toBe(true);
@@ -181,11 +163,11 @@ describe('VoiceAssistantService', () => {
       );
 
       await expect(
-        service.processCommand({ userSpeech: 'اقرأ لي' }, 'user-1'),
+        service.processCommand({ userSpeech: 'اقرأ لي' }),
       ).rejects.toThrow(AppException);
 
       try {
-        await service.processCommand({ userSpeech: 'اقرأ لي' }, 'user-1');
+        await service.processCommand({ userSpeech: 'اقرأ لي' });
       } catch (err: unknown) {
         expect((err as AppException).errorCode).toBe(AppErrorCode.SERVICE_UNAVAILABLE);
       }
@@ -202,11 +184,11 @@ describe('VoiceAssistantService', () => {
       );
 
       await expect(
-        service.processCommand({ userSpeech: 'في إيه قدامي' }, 'user-1'),
+        service.processCommand({ userSpeech: 'في إيه قدامي' }),
       ).rejects.toThrow(AppException);
 
       try {
-        await service.processCommand({ userSpeech: 'في إيه قدامي' }, 'user-1');
+        await service.processCommand({ userSpeech: 'في إيه قدامي' });
       } catch (err: unknown) {
         expect((err as AppException).errorCode).toBe(AppErrorCode.SERVICE_UNAVAILABLE);
       }

@@ -43,7 +43,7 @@ export class VoiceActionMapperService {
   mapAiResultToAction(aiResult: AiIntentClassificationResult): ActionMappingResult {
     // 1. Validate if AI reported isSupported = false
     if (!aiResult.isSupported) {
-      this.logger.warn('AI classified intent as unsupported');
+      this.logger.warn(`AI classified intent as unsupported: "${aiResult.intent}"`);
       throw new AppException(AppErrorCode.INTENT_NOT_RECOGNIZED);
     }
 
@@ -51,7 +51,7 @@ export class VoiceActionMapperService {
     const detectedIntent = this.parseVoiceIntent(aiResult.intent);
     if (!detectedIntent) {
       this.logger.warn(
-        'Unrecognized voice intent.',
+        `Intent "${aiResult.intent}" is not recognized in Baseer VoiceIntent enum. Rejecting mapping.`,
       );
       throw new AppException(AppErrorCode.INTENT_NOT_RECOGNIZED);
     }
@@ -74,7 +74,7 @@ export class VoiceActionMapperService {
     const actionToTriggerOnMobile = this.intentToActionMap[detectedIntent];
     if (!actionToTriggerOnMobile) {
       this.logger.error(
-        'Missing MobileAction mapping.',
+        `No MobileAction mapping found for valid VoiceIntent "${detectedIntent}"!`,
       );
       throw new AppException(AppErrorCode.INTENT_NOT_RECOGNIZED);
     }

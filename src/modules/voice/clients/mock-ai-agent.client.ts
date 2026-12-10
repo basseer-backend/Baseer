@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import {
   AiIntentClassificationResult,
   IAiVoiceAgentClient,
@@ -12,7 +12,7 @@ import { AppErrorCode } from '../../../common/constants/error-codes';
  */
 @Injectable()
 export class MockAiVoiceAgentClient implements IAiVoiceAgentClient {
-  readonly runsLocally = true;
+  private readonly logger = new Logger(MockAiVoiceAgentClient.name);
 
   constructor() {
     this.assertNotProduction();
@@ -35,7 +35,9 @@ export class MockAiVoiceAgentClient implements IAiVoiceAgentClient {
     _correlationId?: string,
   ): Promise<AiIntentClassificationResult> {
     this.assertNotProduction();
-
+    this.logger.debug(
+      `[MOCK AI AGENT] Simulating intent classification (length: ${text.length}, correlationId: ${_correlationId || 'none'})`,
+    );
 
     const normalized = text.trim().toLowerCase();
 

@@ -31,11 +31,10 @@ describe('VoiceController', () => {
     voiceAssistantService.processCommand.mockResolvedValue(mockResult);
 
     const dto = { userSpeech: 'اقرأ لي الورقة دي', language: 'ar-EG' };
-    const response = await controller.processCommand(dto, 'user-1', 'corr-test-1');
+    const response = await controller.processCommand(dto, 'corr-test-1');
 
     expect(voiceAssistantService.processCommand).toHaveBeenCalledWith(
       dto,
-      'user-1',
       'corr-test-1',
     );
     expect(response).toEqual(mockResult);

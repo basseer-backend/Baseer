@@ -1,4 +1,4 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { Inject, Injectable, Logger } from '@nestjs/common';
 import {
   AI_VOICE_AGENT_CLIENT,
   IAiVoiceAgentClient,
@@ -8,15 +8,15 @@ import { VoiceCommandDto } from './dto/voice-command.dto';
 import { VoiceCommandResultDto } from './dto/voice-command-result.dto';
 import { AppException } from '../../common/exceptions/app.exception';
 import { AppErrorCode } from '../../common/constants/error-codes';
-import { UserPreferenceRepository } from '../../database/repositories/user-preference.repository';
 
 @Injectable()
 export class VoiceAssistantService {
+  private readonly logger = new Logger(VoiceAssistantService.name);
+
   constructor(
     @Inject(AI_VOICE_AGENT_CLIENT)
     private readonly aiAgentClient: IAiVoiceAgentClient,
     private readonly actionMapper: VoiceActionMapperService,
-    private readonly userPreferenceRepository: UserPreferenceRepository,
   ) {}
 
   /**
@@ -28,7 +28,6 @@ export class VoiceAssistantService {
    */
   async processCommand(
     dto: VoiceCommandDto,
-    userId: string,
     correlationId?: string,
   ): Promise<VoiceCommandResultDto> {
     const speechText = dto.userSpeech.trim();
@@ -39,12 +38,9 @@ export class VoiceAssistantService {
       );
     }
 
-    if (!this.aiAgentClient.runsLocally) {
-      const preference = await this.userPreferenceRepository.findByUserId(userId);
-      if (preference?.cloudAiConsent !== true) {
-        throw new AppException(AppErrorCode.CONSENT_REQUIRED);
-      }
-    }
+    this.logger.debug(
+      `[VoiceAssistantService] Processing voice command (length: ${speechText.length}, language: ${dto.language || 'ar-EG'}, correlationId: ${correlationId || 'none'})`,
+    );
 
     // 1. Delegate intent classification to the AI Agent integration client
     const aiResult = await this.aiAgentClient.classifyIntent(

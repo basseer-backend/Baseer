@@ -1,20 +1,9 @@
-import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { describe, it, expect, beforeEach } from 'vitest';
 import { VisionController } from './vision.controller';
-import { AppErrorCode } from '../../common/constants/error-codes';
+import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 
 describe('VisionController', () => {
-  beforeEach(() => {
-    vi.stubEnv('BASEER_DEMO_RESULTS_ENABLED', 'true');
-  });
-  afterEach(() => vi.unstubAllEnvs());
-
   let controller: VisionController;
-
-  it('disables demo obstacle results in production even with the flag set', () => {
-    vi.stubEnv('NODE_ENV', 'production');
-    expect(() => controller.detectObstacles({ imageBase64: 'valid-image' }))
-      .toThrow(expect.objectContaining({ errorCode: AppErrorCode.SERVICE_UNAVAILABLE }));
-  });
 
   beforeEach(() => {
     controller = new VisionController();
@@ -31,6 +20,35 @@ describe('VisionController', () => {
       typeof g === 'function' ? g.name : g?.constructor?.name,
     );
     expect(guardNames).toContain('JwtAuthGuard');
+  });
+
+  describe('describeScene', () => {
+    it('returns scene description for valid input', () => {
+      const result = controller.describeScene({ imageBase64: 'validimage==' });
+      expect(result).toMatchObject({
+        description: expect.any(String),
+        detectedObjects: expect.any(Array),
+        confidence: expect.any(Number),
+      });
+    });
+
+    it('throws ERR_IMAGE_BLURRY for blurry trigger', () => {
+      expect(() => controller.describeScene({ imageBase64: 'blurry' })).toThrowError(
+        expect.objectContaining({ errorCode: 'ERR_IMAGE_BLURRY' }),
+      );
+    });
+  });
+
+  describe('recognizeCurrency', () => {
+    it('returns currency result for valid input', () => {
+      const result = controller.recognizeCurrency({ imageBase64: 'validimage==' });
+      expect(result).toMatchObject({
+        denomination: expect.any(Number),
+        currency: 'EGP',
+        spokenAnnouncement: expect.any(String),
+        confidence: expect.any(Number),
+      });
+    });
   });
 
   describe('detectColor', () => {

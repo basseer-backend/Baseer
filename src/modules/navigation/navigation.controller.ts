@@ -15,7 +15,6 @@ import {
   ApiErrorExamples,
 } from '../../common/decorators/swagger.decorator';
 import { AppErrorCode } from '../../common/constants/error-codes';
-import { requireDemoResults } from '../../common/helpers/demo-results.helper';
 import { AppException } from '../../common/exceptions/app.exception';
 
 const AVAILABLE_DESTINATIONS: DestinationDto[] = [
@@ -41,9 +40,8 @@ export class NavigationController {
     summary: 'Get list of available indoor rooms and destinations',
   })
   @ApiOkEnvelope(DestinationDto, true)
-  @ApiErrorExamples(AppErrorCode.SERVICE_UNAVAILABLE)
+  @ApiErrorExamples()
   getDestinations(): DestinationDto[] {
-    requireDemoResults();
     return AVAILABLE_DESTINATIONS;
   }
 
@@ -61,11 +59,9 @@ export class NavigationController {
     AppErrorCode.QR_NOT_FOUND,
     AppErrorCode.DESTINATION_NOT_FOUND,
     AppErrorCode.ROUTE_CALCULATION_FAILED,
-    AppErrorCode.SERVICE_UNAVAILABLE,
     AppErrorCode.VALIDATION_FAILED,
   )
   calculateRoute(@Body() body: CalculateRouteDto): NavigationRouteDto {
-    requireDemoResults();
     const rawQr = body.currentQrCode.trim();
     const qrLower = rawQr.toLowerCase();
     const dest = body.destinationId.trim().toLowerCase();

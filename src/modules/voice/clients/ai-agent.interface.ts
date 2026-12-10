@@ -54,8 +54,6 @@ export const AI_VOICE_AGENT_CLIENT = Symbol('AI_VOICE_AGENT_CLIENT');
  * Interface contract that all AI Voice Agent clients (HTTP and Mock) must fulfill.
  */
 export interface IAiVoiceAgentClient {
-  readonly runsLocally?: boolean;
-
   classifyIntent(
     text: string,
     language?: string,

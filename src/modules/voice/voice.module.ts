@@ -7,8 +7,8 @@ import { VoiceAssistantService } from './voice-assistant.service';
 import { VoiceTranscriptionService } from './voice-transcription.service';
 import { VoiceActionMapperService } from './voice-action-mapper.service';
 import { VoiceAudioMulterInterceptor } from './interceptors/voice-audio-multer.interceptor';
-import { InferenceModule } from '../inference/inference.module';
-import { AiOrchestrator } from '../inference/ai-orchestrator';
+import { HttpAiVoiceAgentClient } from './clients/http-ai-agent.client';
+import { MockAiVoiceAgentClient } from './clients/mock-ai-agent.client';
 import { AI_VOICE_AGENT_CLIENT } from './clients/ai-agent.interface';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { TokenBucketRateLimitGuard } from '../../common/guards/token-bucket-rate-limit.guard';
@@ -18,7 +18,7 @@ import { MockSpeechClient } from './clients/mock-speech.client';
 import { AudioProcessorService } from './services/audio-processor.service';
 
 @Module({
-  imports: [PreferencesModule, InferenceModule],
+  imports: [PreferencesModule],
   controllers: [VoiceController, VoiceTranscribeController],
   providers: [
     VoiceAssistantService,
@@ -26,11 +26,39 @@ import { AudioProcessorService } from './services/audio-processor.service';
     VoiceActionMapperService,
     AudioProcessorService,
     VoiceAudioMulterInterceptor,
+    HttpAiVoiceAgentClient,
+    MockAiVoiceAgentClient,
     JwtAuthGuard,
     TokenBucketRateLimitGuard,
     UnconfiguredSpeechClient,
     MockSpeechClient,
-    { provide: AI_VOICE_AGENT_CLIENT, useExisting: AiOrchestrator },
+    {
+      provide: AI_VOICE_AGENT_CLIENT,
+      useFactory: (
+        configService: ConfigService,
+        httpClient: HttpAiVoiceAgentClient,
+        mockClient: MockAiVoiceAgentClient,
+      ) => {
+        const isProduction = process.env.NODE_ENV === 'production';
+        const isMockEnabled =
+          configService.get<string>('AI_VOICE_AGENT_MOCK_ENABLED') === 'true' ||
+          configService.get<string>('USE_MOCK_AI_AGENT') === 'true';
+
+        // Strict Production Protection: Never allow mock client in production
+        if (isProduction && isMockEnabled) {
+          throw new Error(
+            'CRITICAL SECURITY ERROR: Mock AI Agent cannot be enabled in production!',
+          );
+        }
+
+        if (!isProduction && isMockEnabled) {
+          return mockClient;
+        }
+
+        return httpClient;
+      },
+      inject: [ConfigService, HttpAiVoiceAgentClient, MockAiVoiceAgentClient],
+    },
     {
       provide: SPEECH_SERVICE_CLIENT,
       useFactory: (

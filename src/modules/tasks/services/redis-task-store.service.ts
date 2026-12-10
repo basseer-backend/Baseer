@@ -68,13 +68,6 @@ if updatesJson and updatesJson ~= '' then
 end
 
 local updatedData = cjson.encode(task)
-if targetStatus == 'COMPLETED' and task.modelRunId then
-  local previous = redis.call('HGET', KEYS[2], task.id)
-  if previous and cjson.decode(previous).runId ~= task.modelRunId then
-    return cjson.encode({ ok = false, code = 'INVALID_TRANSITION', message = 'Winner receipt conflict' })
-  end
-  redis.call('HSET', KEYS[2], task.id, cjson.encode({runId = task.modelRunId, acceptedAt = task.completedAt}))
-end
 redis.call('SET', key, updatedData, 'KEEPTTL')
 
 return cjson.encode({ ok = true, task = task, changed = true })
@@ -98,45 +91,6 @@ export class RedisTaskStoreService {
         this.configService.get<string>('REDIS_TASK_TTL_SECONDS') || '',
         10,
       ) || DEFAULT_TASK_TTL_SECONDS;
-  }
-
-  private get winnerReceiptsKey(): string {
-    return this.keyPrefix + 'model-run-winners';
-  }
-
-  async scanWinnerReceipts(cursor: string) {
-    return this.redisService.getClient().hscan(this.winnerReceiptsKey, cursor, 'COUNT', 100);
-  }
-
-  private get runEndKey(): string {
-    return this.keyPrefix + 'model-run-ends';
-  }
-
-  async saveRunEnd(runId: string, receipt: string) {
-    await this.redisService.getClient().hset(this.runEndKey, runId, receipt);
-  }
-
-  scanRunEnds(cursor: string) {
-    return this.redisService.getClient().hscan(this.runEndKey, cursor, 'COUNT', 100);
-  }
-
-  acknowledgeRunEnd(runId: string, receipt: string) {
-    return this.acknowledge(this.runEndKey, runId, receipt);
-  }
-
-  acknowledgeWinner(taskId: string, receipt: string) {
-    return this.acknowledge(this.winnerReceiptsKey, taskId, receipt);
-  }
-
-  private async acknowledge(key: string, id: string, receipt: string) {
-    const removed = await this.redisService.evalScript<number>(
-      "if redis.call('HGET', KEYS[1], ARGV[1]) == ARGV[2] then return redis.call('HDEL', KEYS[1], ARGV[1]) end return 0",
-      [key], [id, receipt],
-    );
-    // A concurrent reconciler may have acknowledged the same receipt already.
-    if (removed === 0 && await this.redisService.getClient().hexists(key, id)) {
-      throw new Error('Receipt changed before acknowledgement.');
-    }
   }
 
   private buildKey(id: string): string {
@@ -260,7 +214,7 @@ export class RedisTaskStoreService {
 
     const rawResponse = await this.redisService.evalScript<string>(
       ATOMIC_TRANSITION_LUA,
-      [key, this.winnerReceiptsKey],
+      [key],
       [expectedUserId, targetStatus, updatesJson],
     );
 
@@ -298,14 +252,12 @@ export class RedisTaskStoreService {
     id: string,
     resultPayload: Record<string, any>,
     processingTimeMs?: number,
-    modelRunId?: string,
   ): Promise<RedisTaskState> {
     const nowIso = new Date().toISOString();
     const updates: Partial<RedisTaskState> = {
       result: resultPayload,
       completedAt: nowIso,
       ...(processingTimeMs !== undefined ? { processingTimeMs } : {}),
-      ...(modelRunId ? { modelRunId } : {}),
     };
 
     return this.transitionStatus(id, TaskStatus.COMPLETED, updates);

@@ -10,13 +10,11 @@ const redisClientProvider: Provider = {
     const logger = new Logger('RedisClient');
     const host = configService.get<string>('REDIS_HOST') || 'localhost';
     const port = parseInt(configService.get<string>('REDIS_PORT') || '6379', 10);
-    const db = Number(configService.get<string>('REDIS_DB') ?? 0);
     const password = configService.get<string>('REDIS_PASSWORD') || undefined;
 
     const client = new Redis({
       host,
       port,
-      db,
       password: password ? password : undefined,
       lazyConnect: true,
       maxRetriesPerRequest: 3,

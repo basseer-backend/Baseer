@@ -76,9 +76,6 @@ export class UserPreference {
   })
   diagnosticAnalyticsConsent: boolean;
 
-  @Column({ name: 'privacy_policy_accepted', type: 'boolean', nullable: true })
-  privacyPolicyAccepted: boolean | null;
-
   @Column({
     name: 'consent_policy_version',
     type: 'varchar',

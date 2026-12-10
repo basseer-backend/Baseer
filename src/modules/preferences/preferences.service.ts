@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { DataSource, EntityManager } from 'typeorm';
+import { DataSource } from 'typeorm';
 import { UserPreference } from '../../database/entities/user-preference.entity';
 import { User } from '../../database/entities/user.entity';
 import { UserPreferenceRepository } from '../../database/repositories/user-preference.repository';
@@ -49,20 +49,46 @@ export class PreferencesService {
     userId: string,
     dto: UpdateUserPreferencesDto,
   ): Promise<UserPreferencesResponseDto> {
-    return this.dataSource.transaction(async (manager) => {
-      const preference = await this.loadPreferencesForUpdate(manager, userId);
+    await this.assertUserExists(userId);
+
+    let preference = await this.userPreferenceRepo.findByUserId(userId);
+
+    if (preference) {
       if (dto.speechRate !== undefined) {
         preference.speechRate = dto.speechRate.toFixed(2);
       }
-      preference.highContrastEnabled = dto.highContrastEnabled ?? preference.highContrastEnabled;
-      preference.hapticEnabled = dto.hapticEnabled ?? preference.hapticEnabled;
-      preference.hapticIntensity = dto.hapticIntensity ?? preference.hapticIntensity;
-      preference.voiceWakeWordEnabled = dto.voiceWakeWordEnabled ?? preference.voiceWakeWordEnabled;
+      if (dto.highContrastEnabled !== undefined) {
+        preference.highContrastEnabled = dto.highContrastEnabled;
+      }
+      if (dto.hapticEnabled !== undefined) {
+        preference.hapticEnabled = dto.hapticEnabled;
+      }
+      if (dto.hapticIntensity !== undefined) {
+        preference.hapticIntensity = dto.hapticIntensity;
+      }
+      if (dto.voiceWakeWordEnabled !== undefined) {
+        preference.voiceWakeWordEnabled = dto.voiceWakeWordEnabled;
+      }
       preference.updatedAt = new Date();
 
-      const saved = await manager.save(UserPreference, preference);
-      return this.mapToPreferencesDto(saved);
-    });
+      preference = await this.userPreferenceRepo.create(preference);
+    } else {
+      preference = await this.userPreferenceRepo.create({
+        userId,
+        speechRate: dto.speechRate !== undefined ? dto.speechRate.toFixed(2) : '1.00',
+        highContrastEnabled: dto.highContrastEnabled ?? false,
+        hapticEnabled: dto.hapticEnabled ?? true,
+        hapticIntensity: dto.hapticIntensity ?? 'medium',
+        voiceWakeWordEnabled: dto.voiceWakeWordEnabled ?? false,
+        cloudAiConsent: false,
+        diagnosticAnalyticsConsent: false,
+        consentPolicyVersion: null,
+        consentUpdatedAt: null,
+        updatedAt: new Date(),
+      });
+    }
+
+    return this.mapToPreferencesDto(preference);
   }
 
   /**
@@ -73,7 +99,64 @@ export class PreferencesService {
 
     const preference = await this.userPreferenceRepo.findByUserId(userId);
 
-    return this.mapToConsentsDto(preference);
+    if (!preference || !preference.consentPolicyVersion) {
+      return {
+        policyVersion: null,
+        updatedAt: null,
+        consents: [
+          {
+            consentType: ConsentType.CLOUD_AI,
+            accepted: false,
+            policyVersion: null,
+            updatedAt: null,
+          },
+          {
+            consentType: ConsentType.DIAGNOSTICS,
+            accepted: false,
+            policyVersion: null,
+            updatedAt: null,
+          },
+          {
+            consentType: ConsentType.PRIVACY_POLICY,
+            accepted: false,
+            policyVersion: null,
+            updatedAt: null,
+          },
+        ],
+      };
+    }
+
+    const version = preference.consentPolicyVersion;
+    const updatedAt = preference.consentUpdatedAt?.toISOString() ?? null;
+
+    return {
+      policyVersion: version,
+      updatedAt,
+      consents: [
+        {
+          consentType: ConsentType.CLOUD_AI,
+          accepted: preference.cloudAiConsent,
+          policyVersion: version,
+          updatedAt,
+        },
+        {
+          consentType: ConsentType.DIAGNOSTICS,
+          accepted: preference.diagnosticAnalyticsConsent,
+          policyVersion: version,
+          updatedAt,
+        },
+        {
+          consentType: ConsentType.PRIVACY_POLICY,
+          accepted: Boolean(
+            preference.cloudAiConsent ||
+              preference.diagnosticAnalyticsConsent ||
+              preference.consentPolicyVersion,
+          ),
+          policyVersion: version,
+          updatedAt,
+        },
+      ],
+    };
   }
 
   /**
@@ -100,9 +183,6 @@ export class PreferencesService {
     const distinctVersions = Array.from(
       new Set(dto.consents.map((c) => c.policyVersion.trim())),
     );
-    if (!distinctVersions[0]) {
-      throw new AppException(AppErrorCode.VALIDATION_FAILED, 'policyVersion cannot be blank.');
-    }
     if (distinctVersions.length > 1) {
       throw new AppException(
         AppErrorCode.VALIDATION_FAILED,
@@ -122,7 +202,34 @@ export class PreferencesService {
     const targetPolicyVersion = distinctVersions[0];
 
     return this.dataSource.transaction(async (manager) => {
-      const preference = await this.loadPreferencesForUpdate(manager, userId);
+      // Ensure user exists
+      const user = await manager.findOne(User, { where: { id: userId } });
+      if (!user) {
+        throw new AppException(
+          AppErrorCode.NOT_FOUND,
+          'المستخدم المطلوب غير موجود في النظام',
+        );
+      }
+
+      let preference = await manager.findOne(UserPreference, {
+        where: { userId },
+      });
+
+      if (!preference) {
+        preference = manager.create(UserPreference, {
+          userId,
+          speechRate: '1.00',
+          highContrastEnabled: false,
+          hapticEnabled: true,
+          hapticIntensity: 'medium',
+          voiceWakeWordEnabled: false,
+          cloudAiConsent: false,
+          diagnosticAnalyticsConsent: false,
+          consentPolicyVersion: null,
+          consentUpdatedAt: null,
+          updatedAt: new Date(),
+        });
+      }
 
       // Policy Version Transition:
       // If the incoming policy version is different from the currently saved version,
@@ -130,8 +237,9 @@ export class PreferencesService {
       if (preference.consentPolicyVersion !== targetPolicyVersion) {
         preference.cloudAiConsent = false;
         preference.diagnosticAnalyticsConsent = false;
-        preference.privacyPolicyAccepted = null;
       }
+
+      let privacyPolicyExplicitlyAccepted: boolean | null = null;
 
       // Apply each consent item in the batch
       for (const item of dto.consents) {
@@ -140,7 +248,7 @@ export class PreferencesService {
         } else if (item.consentType === ConsentType.DIAGNOSTICS) {
           preference.diagnosticAnalyticsConsent = item.accepted;
         } else if (item.consentType === ConsentType.PRIVACY_POLICY) {
-          preference.privacyPolicyAccepted = item.accepted;
+          privacyPolicyExplicitlyAccepted = item.accepted;
         }
       }
 
@@ -151,69 +259,40 @@ export class PreferencesService {
 
       // Persist in transaction
       const saved = await manager.save(UserPreference, preference);
-      return this.mapToConsentsDto(saved);
+      const isoUpdatedAt = saved.consentUpdatedAt?.toISOString() ?? now.toISOString();
+
+      return {
+        policyVersion: saved.consentPolicyVersion,
+        updatedAt: isoUpdatedAt,
+        consents: [
+          {
+            consentType: ConsentType.CLOUD_AI,
+            accepted: saved.cloudAiConsent,
+            policyVersion: saved.consentPolicyVersion,
+            updatedAt: isoUpdatedAt,
+          },
+          {
+            consentType: ConsentType.DIAGNOSTICS,
+            accepted: saved.diagnosticAnalyticsConsent,
+            policyVersion: saved.consentPolicyVersion,
+            updatedAt: isoUpdatedAt,
+          },
+          {
+            consentType: ConsentType.PRIVACY_POLICY,
+            accepted:
+              privacyPolicyExplicitlyAccepted !== null
+                ? privacyPolicyExplicitlyAccepted
+                : Boolean(
+                    saved.cloudAiConsent ||
+                      saved.diagnosticAnalyticsConsent ||
+                      saved.consentPolicyVersion,
+                  ),
+            policyVersion: saved.consentPolicyVersion,
+            updatedAt: isoUpdatedAt,
+          },
+        ],
+      };
     });
-  }
-
-  private async loadPreferencesForUpdate(
-    manager: EntityManager,
-    userId: string,
-  ): Promise<UserPreference> {
-    // Serialize preference writes per user, including when the preference row does not exist.
-    const user = await manager.findOne(User, {
-      where: { id: userId },
-      lock: { mode: 'pessimistic_write' },
-    });
-    if (!user) {
-      throw new AppException(AppErrorCode.NOT_FOUND);
-    }
-
-    return await manager.findOne(UserPreference, { where: { userId } }) ??
-      manager.create(UserPreference, {
-        userId,
-        speechRate: '1.00',
-        highContrastEnabled: false,
-        hapticEnabled: true,
-        hapticIntensity: 'medium',
-        voiceWakeWordEnabled: false,
-        cloudAiConsent: false,
-        diagnosticAnalyticsConsent: false,
-        privacyPolicyAccepted: null,
-        consentPolicyVersion: null,
-        consentUpdatedAt: null,
-      });
-  }
-
-  private mapToConsentsDto(
-    preference: UserPreference | null,
-  ): UserConsentsResponseDto {
-    const policyVersion = preference?.consentPolicyVersion ?? null;
-    const updatedAt = policyVersion
-      ? preference?.consentUpdatedAt?.toISOString() ?? null
-      : null;
-    const privacyDecision = policyVersion ? preference?.privacyPolicyAccepted : null;
-    const privacyDecisionKnown = typeof privacyDecision === 'boolean';
-    const consents: UserConsentItemResponseDto[] = [
-      {
-        consentType: ConsentType.CLOUD_AI,
-        accepted: Boolean(policyVersion && preference?.cloudAiConsent),
-        policyVersion,
-        updatedAt,
-      },
-      {
-        consentType: ConsentType.DIAGNOSTICS,
-        accepted: Boolean(policyVersion && preference?.diagnosticAnalyticsConsent),
-        policyVersion,
-        updatedAt,
-      },
-      {
-        consentType: ConsentType.PRIVACY_POLICY,
-        accepted: privacyDecision === true,
-        policyVersion: privacyDecisionKnown ? policyVersion : null,
-        updatedAt: privacyDecisionKnown ? updatedAt : null,
-      },
-    ];
-    return { policyVersion, updatedAt, consents };
   }
 
   private async assertUserExists(userId: string): Promise<void> {

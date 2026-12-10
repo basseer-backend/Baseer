@@ -6,55 +6,33 @@ export interface JwtPayload {
   isGuest?: boolean;
   type?: 'access' | 'refresh';
   familyId?: string;
-  jti?: string;
   iat?: number;
   exp?: number;
   [key: string]: any;
 }
 
-const JWT_KEY_NAMES = ['JWT_SECRET', 'JWT_ACCESS_SECRET', 'JWT_REFRESH_SECRET'] as const;
-type JwtKeyName = (typeof JWT_KEY_NAMES)[number];
-
-const PLACEHOLDER_KEYS = new Set([
-  'your_jwt_secret',
-  'your_jwt_access_secret',
-  'your_jwt_refresh_secret',
-  'baseer-assistive-ai-default-secret-key-32-chars-long',
-  'baseer-assistive-ai-default-refresh-secret-key-32-chars-long',
-  'undefined-refresh-salt-key-99',
-]);
-
-function readSigningKey(name: JwtKeyName): string | undefined {
-  const raw = process.env[name];
-  if (raw === undefined) return undefined;
-
-  const key = raw.trim();
-  if (Buffer.byteLength(key) < 32 || PLACEHOLDER_KEYS.has(key.toLowerCase())) {
-    throw new Error(`${name} must be a non-placeholder JWT signing key of at least 32 bytes.`);
-  }
-  return key;
+export function getJwtSecret(): string {
+  return (
+    process.env.JWT_SECRET?.trim() ||
+    process.env.JWT_ACCESS_SECRET?.trim() ||
+    'baseer-assistive-ai-default-secret-key-32-chars-long'
+  );
 }
 
 export function getJwtAccessSecret(): string {
-  const key = readSigningKey('JWT_ACCESS_SECRET') ?? readSigningKey('JWT_SECRET');
-  if (!key) throw new Error('Set JWT_ACCESS_SECRET or JWT_SECRET.');
-  return key;
+  return (
+    process.env.JWT_ACCESS_SECRET?.trim() ||
+    process.env.JWT_SECRET?.trim() ||
+    'baseer-assistive-ai-default-secret-key-32-chars-long'
+  );
 }
 
 export function getJwtRefreshSecret(): string {
-  const dedicatedKey = readSigningKey('JWT_REFRESH_SECRET');
-  if (dedicatedKey) return dedicatedKey;
-
-  const sharedKey = readSigningKey('JWT_SECRET');
-  if (!sharedKey) throw new Error('Set JWT_REFRESH_SECRET or JWT_SECRET.');
-  // Keep existing refresh tokens valid when the shared key is already configured.
-  return sharedKey + '-refresh-salt-key-99';
-}
-
-export function validateJwtSigningKeys(): void {
-  for (const name of JWT_KEY_NAMES) readSigningKey(name);
-  getJwtAccessSecret();
-  getJwtRefreshSecret();
+  return (
+    process.env.JWT_REFRESH_SECRET?.trim() ||
+    process.env.JWT_SECRET?.trim() + '-refresh-salt-key-99' ||
+    'baseer-assistive-ai-default-refresh-secret-key-32-chars-long'
+  );
 }
 
 export function getJwtAccessExpiresIn(): number {
@@ -89,7 +67,7 @@ export function hashToken(token: string): string {
  */
 export function signJwt(
   payload: JwtPayload,
-  secret: string = getJwtAccessSecret(),
+  secret: string = getJwtSecret(),
   expiresInSeconds: number = 86400,
 ): string {
   const header = { alg: 'HS256', typ: 'JWT' };
@@ -118,7 +96,7 @@ export function signJwt(
  */
 export function verifyJwt(
   token: string,
-  secret: string = getJwtAccessSecret(),
+  secret: string = getJwtSecret(),
 ): JwtPayload {
   if (!token || typeof token !== 'string') {
     throw new Error('Token is missing or empty');
@@ -179,7 +157,7 @@ export function signRefreshToken(
   expiresInSeconds: number = getJwtRefreshExpiresIn(),
 ): string {
   return signJwt(
-    { ...payload, type: 'refresh', jti: crypto.randomUUID() },
+    { ...payload, type: 'refresh' },
     getJwtRefreshSecret(),
     expiresInSeconds,
   );

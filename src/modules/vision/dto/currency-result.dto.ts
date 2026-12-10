@@ -10,43 +10,37 @@ export enum EgyptianBanknote {
 }
 
 export class CurrencyResultDto {
-  @ApiProperty({ enum: ['recognized', 'uncertain'] })
-  status: 'recognized' | 'uncertain';
-
-  @ApiProperty({ description: 'Localized authenticity limitation, also included in spokenAnnouncement.' })
-  disclaimer: string;
-
   @ApiProperty({
-    enum: [5, 10, 20, 50, 100, 200, null], type: Number, nullable: true,
+    enum: EgyptianBanknote,
     example: 50,
     description:
       'Banknote numerical denomination value (5, 10, 20, 50, 100, 200)',
   })
-  denomination: number | null;
+  denomination: number;
 
   @ApiProperty({
-    type: String, nullable: true, example: 'EGP',
+    example: 'EGP',
     description: 'Currency ISO code',
   })
-  currency: string | null;
+  currency: string;
 
   @ApiProperty({
     example: 'خمسون جنيهاً مصرياً',
-    description: 'Localized spoken announcement including the authenticity disclaimer',
+    description: 'Arabic spoken announcement',
   })
   spokenAnnouncement: string;
 
   @ApiProperty({
-    type: String, nullable: true, example: 'New Banknote',
+    example: 'New Banknote',
     description: 'Physical condition or banknote series note',
   })
-  condition: string | null;
+  condition: string;
 
   @ApiProperty({
-    type: Number, nullable: true, example: 0.98,
+    example: 0.98,
     minimum: 0,
     maximum: 1,
     description: 'Classification confidence score (0 to 1)',
   })
-  confidence: number | null;
+  confidence: number;
 }

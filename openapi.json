@@ -1684,28 +1684,6 @@
                 }
               }
             }
-          },
-          "503": {
-            "description": "Error responses for HTTP 503",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponseDto"
-                },
-                "examples": {
-                  "ERR_SERVICE_UNAVAILABLE": {
-                    "summary": "ERR_SERVICE_UNAVAILABLE",
-                    "value": {
-                      "success": false,
-                      "statusCode": 503,
-                      "errorCode": "ERR_SERVICE_UNAVAILABLE",
-                      "message": "الخدمة غير متوفرة حالياً، حاول لاحقاً",
-                      "timestamp": "2026-11-06T14:30:00.000Z"
-                    }
-                  }
-                }
-              }
-            }
           }
         },
         "summary": "Get list of available indoor rooms and destinations",
@@ -1861,28 +1839,6 @@
                 }
               }
             }
-          },
-          "503": {
-            "description": "Error responses for HTTP 503",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponseDto"
-                },
-                "examples": {
-                  "ERR_SERVICE_UNAVAILABLE": {
-                    "summary": "ERR_SERVICE_UNAVAILABLE",
-                    "value": {
-                      "success": false,
-                      "statusCode": 503,
-                      "errorCode": "ERR_SERVICE_UNAVAILABLE",
-                      "message": "الخدمة غير متوفرة حالياً، حاول لاحقاً",
-                      "timestamp": "2026-11-06T14:30:00.000Z"
-                    }
-                  }
-                }
-              }
-            }
           }
         },
         "summary": "Calculate step-by-step path from current QR code to target destination ID",
@@ -1893,28 +1849,9 @@
     },
     "/api/v1/ocr/read": {
       "post": {
-        "description": "Extracts text from Base64 image payload. When async=true is specified, enqueues an asynchronous OCR job via BullMQ and returns HTTP 202 Accepted with a task tracking payload. Otherwise processes synchronously and returns HTTP 200 OK. Fake test triggers: pass imageBase64 as \"blurry\", \"dark\", \"notext\", \"unsupported\", \"toolarge\", \"lowconfidence\", or \"timeout\".",
+        "description": "Extracts text from Base64 image payload. Fake test triggers: pass imageBase64 as \"blurry\", \"dark\", \"notext\", \"unsupported\", \"toolarge\", \"lowconfidence\", or \"timeout\".",
         "operationId": "OcrController_readDocument",
-        "parameters": [
-          {
-            "name": "X-Client-Task-Id",
-            "required": false,
-            "in": "header",
-            "description": "Optional client-provided UUID for task idempotency when async=true.",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "async",
-            "required": false,
-            "in": "query",
-            "description": "When true, processes the document asynchronously and returns HTTP 202 with task status.",
-            "schema": {
-              "type": "boolean"
-            }
-          }
-        ],
+        "parameters": [],
         "requestBody": {
           "required": true,
           "content": {
@@ -1939,27 +1876,6 @@
                       "properties": {
                         "data": {
                           "$ref": "#/components/schemas/OcrResultDto"
-                        }
-                      }
-                    }
-                  ]
-                }
-              }
-            }
-          },
-          "202": {
-            "description": "Asynchronous task accepted for processing",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "allOf": [
-                    {
-                      "$ref": "#/components/schemas/SuccessResponseDto"
-                    },
-                    {
-                      "properties": {
-                        "data": {
-                          "$ref": "#/components/schemas/TaskResponseDto"
                         }
                       }
                     }
@@ -2121,28 +2037,6 @@
               }
             }
           },
-          "503": {
-            "description": "Error responses for HTTP 503",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponseDto"
-                },
-                "examples": {
-                  "ERR_SERVICE_UNAVAILABLE": {
-                    "summary": "ERR_SERVICE_UNAVAILABLE",
-                    "value": {
-                      "success": false,
-                      "statusCode": 503,
-                      "errorCode": "ERR_SERVICE_UNAVAILABLE",
-                      "message": "الخدمة غير متوفرة حالياً، حاول لاحقاً",
-                      "timestamp": "2026-11-06T14:30:00.000Z"
-                    }
-                  }
-                }
-              }
-            }
-          },
           "504": {
             "description": "Error responses for HTTP 504",
             "content": {
@@ -2271,28 +2165,6 @@
               }
             }
           },
-          "403": {
-            "description": "Error responses for HTTP 403",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponseDto"
-                },
-                "examples": {
-                  "ERR_CONSENT_REQUIRED": {
-                    "summary": "ERR_CONSENT_REQUIRED",
-                    "value": {
-                      "success": false,
-                      "statusCode": 403,
-                      "errorCode": "ERR_CONSENT_REQUIRED",
-                      "message": "يلزم الموافقة على استخدام خدمات الذكاء الاصطناعي السحابية لاستخدام هذه الميزة",
-                      "timestamp": "2026-11-06T14:30:00.000Z"
-                    }
-                  }
-                }
-              }
-            }
-          },
           "422": {
             "description": "Error responses for HTTP 422",
             "content": {
@@ -2318,28 +2190,6 @@
                       "statusCode": 422,
                       "errorCode": "ERR_LOW_CONFIDENCE",
                       "message": "لم أتمكن من التأكد من النتيجة، يرجى المحاولة مرة أخرى بشكل أوضح",
-                      "timestamp": "2026-11-06T14:30:00.000Z"
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "429": {
-            "description": "Error responses for HTTP 429",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponseDto"
-                },
-                "examples": {
-                  "ERR_TOO_MANY_REQUESTS": {
-                    "summary": "ERR_TOO_MANY_REQUESTS",
-                    "value": {
-                      "success": false,
-                      "statusCode": 429,
-                      "errorCode": "ERR_TOO_MANY_REQUESTS",
-                      "message": "طلبات كثيرة جداً، يرجى الانتظار قليلاً",
                       "timestamp": "2026-11-06T14:30:00.000Z"
                     }
                   }
@@ -2553,7 +2403,7 @@
                       "success": false,
                       "statusCode": 403,
                       "errorCode": "ERR_CONSENT_REQUIRED",
-                      "message": "يلزم الموافقة على استخدام خدمات الذكاء الاصطناعي السحابية لاستخدام هذه الميزة",
+                      "message": "يلزم الموافقة على استخدام خدمات الذكاء الاصطناعي السحابية لاستخدام الأوامر الصوتية",
                       "timestamp": "2026-11-06T14:30:00.000Z"
                     }
                   }
@@ -2608,28 +2458,6 @@
                       "statusCode": 422,
                       "errorCode": "ERR_NO_SPEECH_DETECTED",
                       "message": "لم أسمع أي كلام واضح، يرجى المحاولة مرة أخرى بصوت أوضح",
-                      "timestamp": "2026-11-06T14:30:00.000Z"
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "429": {
-            "description": "Error responses for HTTP 429",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponseDto"
-                },
-                "examples": {
-                  "ERR_TOO_MANY_REQUESTS": {
-                    "summary": "ERR_TOO_MANY_REQUESTS",
-                    "value": {
-                      "success": false,
-                      "statusCode": 429,
-                      "errorCode": "ERR_TOO_MANY_REQUESTS",
-                      "message": "طلبات كثيرة جداً، يرجى الانتظار قليلاً",
                       "timestamp": "2026-11-06T14:30:00.000Z"
                     }
                   }
@@ -2717,7 +2545,7 @@
     },
     "/api/v1/vision/describe": {
       "post": {
-        "description": "Returns Arabic narration after checking stored Cloud AI consent. Requires a configured scene provider.",
+        "description": "Provides full Arabic contextual description of surroundings. Fake test triggers: \"blurry\", \"dark\", \"unsupported\", \"toolarge\", \"lowconfidence\", \"timeout\".",
         "operationId": "VisionController_describeScene",
         "parameters": [],
         "requestBody": {
@@ -2799,28 +2627,6 @@
               }
             }
           },
-          "403": {
-            "description": "Error responses for HTTP 403",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponseDto"
-                },
-                "examples": {
-                  "ERR_CONSENT_REQUIRED": {
-                    "summary": "ERR_CONSENT_REQUIRED",
-                    "value": {
-                      "success": false,
-                      "statusCode": 403,
-                      "errorCode": "ERR_CONSENT_REQUIRED",
-                      "message": "يلزم الموافقة على استخدام خدمات الذكاء الاصطناعي السحابية لاستخدام هذه الميزة",
-                      "timestamp": "2026-11-06T14:30:00.000Z"
-                    }
-                  }
-                }
-              }
-            }
-          },
           "413": {
             "description": "Error responses for HTTP 413",
             "content": {
@@ -2851,6 +2657,26 @@
                   "$ref": "#/components/schemas/ErrorResponseDto"
                 },
                 "examples": {
+                  "ERR_IMAGE_BLURRY": {
+                    "summary": "ERR_IMAGE_BLURRY",
+                    "value": {
+                      "success": false,
+                      "statusCode": 422,
+                      "errorCode": "ERR_IMAGE_BLURRY",
+                      "message": "الصورة مشوشة أو غير واضحة، يرجى إعادة التقاطها بثبات",
+                      "timestamp": "2026-11-06T14:30:00.000Z"
+                    }
+                  },
+                  "ERR_IMAGE_TOO_DARK": {
+                    "summary": "ERR_IMAGE_TOO_DARK",
+                    "value": {
+                      "success": false,
+                      "statusCode": 422,
+                      "errorCode": "ERR_IMAGE_TOO_DARK",
+                      "message": "الإضاءة ضعيفة جداً، يرجى تشغيل الفلاش أو الانتقال لمكان مضيء",
+                      "timestamp": "2026-11-06T14:30:00.000Z"
+                    }
+                  },
                   "ERR_UNSUPPORTED_IMAGE_FORMAT": {
                     "summary": "ERR_UNSUPPORTED_IMAGE_FORMAT",
                     "value": {
@@ -2858,6 +2684,16 @@
                       "statusCode": 422,
                       "errorCode": "ERR_UNSUPPORTED_IMAGE_FORMAT",
                       "message": "صيغة الصورة غير مدعومة، يرجى إرسال صورة JPEG أو PNG",
+                      "timestamp": "2026-11-06T14:30:00.000Z"
+                    }
+                  },
+                  "ERR_LOW_CONFIDENCE": {
+                    "summary": "ERR_LOW_CONFIDENCE",
+                    "value": {
+                      "success": false,
+                      "statusCode": 422,
+                      "errorCode": "ERR_LOW_CONFIDENCE",
+                      "message": "لم أتمكن من التأكد من النتيجة، يرجى المحاولة مرة أخرى بشكل أوضح",
                       "timestamp": "2026-11-06T14:30:00.000Z"
                     }
                   }
@@ -2880,28 +2716,6 @@
                       "statusCode": 500,
                       "errorCode": "ERR_INTERNAL_SERVER_ERROR",
                       "message": "حدث خطأ غير متوقع في الخادم",
-                      "timestamp": "2026-11-06T14:30:00.000Z"
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "503": {
-            "description": "Error responses for HTTP 503",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponseDto"
-                },
-                "examples": {
-                  "ERR_SERVICE_UNAVAILABLE": {
-                    "summary": "ERR_SERVICE_UNAVAILABLE",
-                    "value": {
-                      "success": false,
-                      "statusCode": 503,
-                      "errorCode": "ERR_SERVICE_UNAVAILABLE",
-                      "message": "الخدمة غير متوفرة حالياً، حاول لاحقاً",
                       "timestamp": "2026-11-06T14:30:00.000Z"
                     }
                   }
@@ -2945,7 +2759,7 @@
     },
     "/api/v1/vision/currency": {
       "post": {
-        "description": "Returns recognized or uncertain. Both include a localized authenticity disclaimer.",
+        "description": "Identifies Egyptian banknotes with value and verbal announcement. Fake test triggers: \"blurry\", \"dark\", \"unsupported\", \"toolarge\", \"lowconfidence\", \"timeout\".",
         "operationId": "VisionController_recognizeCurrency",
         "parameters": [],
         "requestBody": {
@@ -3027,28 +2841,6 @@
               }
             }
           },
-          "403": {
-            "description": "Error responses for HTTP 403",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponseDto"
-                },
-                "examples": {
-                  "ERR_CONSENT_REQUIRED": {
-                    "summary": "ERR_CONSENT_REQUIRED",
-                    "value": {
-                      "success": false,
-                      "statusCode": 403,
-                      "errorCode": "ERR_CONSENT_REQUIRED",
-                      "message": "يلزم الموافقة على استخدام خدمات الذكاء الاصطناعي السحابية لاستخدام هذه الميزة",
-                      "timestamp": "2026-11-06T14:30:00.000Z"
-                    }
-                  }
-                }
-              }
-            }
-          },
           "413": {
             "description": "Error responses for HTTP 413",
             "content": {
@@ -3079,6 +2871,26 @@
                   "$ref": "#/components/schemas/ErrorResponseDto"
                 },
                 "examples": {
+                  "ERR_IMAGE_BLURRY": {
+                    "summary": "ERR_IMAGE_BLURRY",
+                    "value": {
+                      "success": false,
+                      "statusCode": 422,
+                      "errorCode": "ERR_IMAGE_BLURRY",
+                      "message": "الصورة مشوشة أو غير واضحة، يرجى إعادة التقاطها بثبات",
+                      "timestamp": "2026-11-06T14:30:00.000Z"
+                    }
+                  },
+                  "ERR_IMAGE_TOO_DARK": {
+                    "summary": "ERR_IMAGE_TOO_DARK",
+                    "value": {
+                      "success": false,
+                      "statusCode": 422,
+                      "errorCode": "ERR_IMAGE_TOO_DARK",
+                      "message": "الإضاءة ضعيفة جداً، يرجى تشغيل الفلاش أو الانتقال لمكان مضيء",
+                      "timestamp": "2026-11-06T14:30:00.000Z"
+                    }
+                  },
                   "ERR_UNSUPPORTED_IMAGE_FORMAT": {
                     "summary": "ERR_UNSUPPORTED_IMAGE_FORMAT",
                     "value": {
@@ -3086,6 +2898,16 @@
                       "statusCode": 422,
                       "errorCode": "ERR_UNSUPPORTED_IMAGE_FORMAT",
                       "message": "صيغة الصورة غير مدعومة، يرجى إرسال صورة JPEG أو PNG",
+                      "timestamp": "2026-11-06T14:30:00.000Z"
+                    }
+                  },
+                  "ERR_LOW_CONFIDENCE": {
+                    "summary": "ERR_LOW_CONFIDENCE",
+                    "value": {
+                      "success": false,
+                      "statusCode": 422,
+                      "errorCode": "ERR_LOW_CONFIDENCE",
+                      "message": "لم أتمكن من التأكد من النتيجة، يرجى المحاولة مرة أخرى بشكل أوضح",
                       "timestamp": "2026-11-06T14:30:00.000Z"
                     }
                   }
@@ -3108,28 +2930,6 @@
                       "statusCode": 500,
                       "errorCode": "ERR_INTERNAL_SERVER_ERROR",
                       "message": "حدث خطأ غير متوقع في الخادم",
-                      "timestamp": "2026-11-06T14:30:00.000Z"
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "503": {
-            "description": "Error responses for HTTP 503",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponseDto"
-                },
-                "examples": {
-                  "ERR_SERVICE_UNAVAILABLE": {
-                    "summary": "ERR_SERVICE_UNAVAILABLE",
-                    "value": {
-                      "success": false,
-                      "statusCode": 503,
-                      "errorCode": "ERR_SERVICE_UNAVAILABLE",
-                      "message": "الخدمة غير متوفرة حالياً، حاول لاحقاً",
                       "timestamp": "2026-11-06T14:30:00.000Z"
                     }
                   }
@@ -3993,28 +3793,6 @@
               }
             }
           },
-          "503": {
-            "description": "Error responses for HTTP 503",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponseDto"
-                },
-                "examples": {
-                  "ERR_SERVICE_UNAVAILABLE": {
-                    "summary": "ERR_SERVICE_UNAVAILABLE",
-                    "value": {
-                      "success": false,
-                      "statusCode": 503,
-                      "errorCode": "ERR_SERVICE_UNAVAILABLE",
-                      "message": "الخدمة غير متوفرة حالياً، حاول لاحقاً",
-                      "timestamp": "2026-11-06T14:30:00.000Z"
-                    }
-                  }
-                }
-              }
-            }
-          },
           "504": {
             "description": "Error responses for HTTP 504",
             "content": {
@@ -4590,12 +4368,6 @@
             "example": null,
             "nullable": true
           },
-          "result": {
-            "type": "object",
-            "description": "Temporary task execution result when completed (available only in Redis within 2-hour TTL; never stored in persistent DB)",
-            "example": null,
-            "nullable": true
-          },
           "createdAt": {
             "format": "date-time",
             "type": "string",
@@ -4606,6 +4378,12 @@
             "format": "date-time",
             "type": "string",
             "description": "Timestamp when the task execution completed, failed, or was cancelled",
+            "example": null,
+            "nullable": true
+          },
+          "result": {
+            "type": "object",
+            "description": "Temporary task execution result when completed (available only in Redis within 2-hour TTL; never stored in persistent DB)",
             "example": null,
             "nullable": true
           }
@@ -4867,7 +4645,7 @@
           "imageBase64": {
             "type": "string",
             "example": "data:image/jpeg;base64,/9j/4AAQSkZJRg...",
-            "description": "Base64-encoded JPEG, PNG, WebP or AVIF, optionally prefixed with a Base64 data URI. The sanitizer checks the file signature and decodes the image. The decoded file size limit defaults to 7 MiB (7,340,032 bytes; IMAGE_MAX_BYTES). The width × height limit defaults to 50,000,000 pixels (IMAGE_MAX_PIXELS). The server normalizes the image to sRGB JPEG, strips metadata and flattens transparency onto white."
+            "description": "Base64 encoded image string (JPEG/PNG). Testing fake triggers: send \"blurry\" for ERR_IMAGE_BLURRY, \"dark\" for ERR_IMAGE_TOO_DARK, \"notext\" for ERR_NO_TEXT_DETECTED (OCR only), \"unsupported\" for ERR_UNSUPPORTED_IMAGE_FORMAT, \"toolarge\" for ERR_FILE_TOO_LARGE, \"lowconfidence\" for ERR_LOW_CONFIDENCE, or \"timeout\" for ERR_REQUEST_TIMEOUT."
           }
         },
         "required": [
@@ -4969,32 +4747,6 @@
           "userSpeech"
         ]
       },
-      "VoiceTranscribeResultDto": {
-        "type": "object",
-        "properties": {
-          "transcript": {
-            "type": "string",
-            "example": "عايز أروح مكتب العميد",
-            "description": "Transcribed Arabic or English text from the audio input"
-          },
-          "language": {
-            "type": "string",
-            "example": "ar-EG",
-            "description": "Detected or requested speech language locale"
-          },
-          "confidence": {
-            "type": "object",
-            "example": 0.96,
-            "nullable": true,
-            "description": "Transcription confidence score between 0 and 1, or null if unavailable"
-          }
-        },
-        "required": [
-          "transcript",
-          "language",
-          "confidence"
-        ]
-      },
       "SceneDescriptionDto": {
         "type": "object",
         "properties": {
@@ -5033,17 +4785,6 @@
       "CurrencyResultDto": {
         "type": "object",
         "properties": {
-          "status": {
-            "type": "string",
-            "enum": [
-              "recognized",
-              "uncertain"
-            ]
-          },
-          "disclaimer": {
-            "type": "string",
-            "description": "Localized authenticity limitation, also included in spokenAnnouncement."
-          },
           "denomination": {
             "type": "number",
             "enum": [
@@ -5052,33 +4793,28 @@
               20,
               50,
               100,
-              200,
-              null
+              200
             ],
-            "nullable": true,
             "example": 50,
             "description": "Banknote numerical denomination value (5, 10, 20, 50, 100, 200)"
           },
           "currency": {
             "type": "string",
-            "nullable": true,
             "example": "EGP",
             "description": "Currency ISO code"
           },
           "spokenAnnouncement": {
             "type": "string",
             "example": "خمسون جنيهاً مصرياً",
-            "description": "Localized spoken announcement including the authenticity disclaimer"
+            "description": "Arabic spoken announcement"
           },
           "condition": {
             "type": "string",
-            "nullable": true,
             "example": "New Banknote",
             "description": "Physical condition or banknote series note"
           },
           "confidence": {
             "type": "number",
-            "nullable": true,
             "example": 0.98,
             "minimum": 0,
             "maximum": 1,
@@ -5086,8 +4822,6 @@
           }
         },
         "required": [
-          "status",
-          "disclaimer",
           "denomination",
           "currency",
           "spokenAnnouncement",
@@ -5240,6 +4974,32 @@
           "hazardDetected",
           "hapticAlertPattern",
           "spokenWarning",
+          "confidence"
+        ]
+      },
+      "VoiceTranscribeResultDto": {
+        "type": "object",
+        "properties": {
+          "transcript": {
+            "type": "string",
+            "example": "عايز أروح مكتب العميد",
+            "description": "Transcribed Arabic or English text from the audio input"
+          },
+          "language": {
+            "type": "string",
+            "example": "ar-EG",
+            "description": "Detected or requested speech language locale"
+          },
+          "confidence": {
+            "type": "object",
+            "example": 0.96,
+            "nullable": true,
+            "description": "Transcription confidence score between 0 and 1, or null if unavailable"
+          }
+        },
+        "required": [
+          "transcript",
+          "language",
           "confidence"
         ]
       }

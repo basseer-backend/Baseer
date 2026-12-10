@@ -1,5 +1,3 @@
-const { sceneResult } = require('../dist/modules/vision/scene-description');
-const { currencyResult } = require('../dist/modules/vision/currency-recognition');
 /**
  * CONTRACT GENERATION TOOL
  * Generates authoritative API contract files and fixtures from TypeScript definitions.
@@ -128,24 +126,20 @@ async function generate() {
   }
 
   // 6. fixtures/success/*.json
-  // Contract fixtures exercise the opt-in demo paths.
-  process.env.NODE_ENV = 'test';
-  process.env.BASEER_DEMO_RESULTS_ENABLED = 'true';
   const vision = new VisionController();
   const ocr = new OcrController();
   const voiceService = new VoiceAssistantService(
     new MockAiVoiceAgentClient(),
     new VoiceActionMapperService(),
-    { findByUserId: async () => null },
   );
   const voice = new VoiceController(voiceService);
   const nav = new NavigationController();
 
   const successPayloads = {
     'color_detection.json': vision.detectColor({ imageBase64: 'valid-image' }),
-    'currency_recognition.json': currencyResult({ kind: 'candidate', currency: 'EGP', denomination: 50,
-      confidence: 0.98, condition: 'New Banknote' }, 0.9, 'ar-EG'),
-    'currency_uncertain.json': currencyResult({ kind: 'no_banknote' }, 0.9, 'ar-EG'),
+    'currency_recognition.json': vision.recognizeCurrency({
+      imageBase64: 'valid-image',
+    }),
     'face_expression.json': vision.detectFaceExpression({
       imageBase64: 'valid-image',
     }),
@@ -153,14 +147,15 @@ async function generate() {
       imageBase64: 'valid-image',
     }),
     'ocr.json': ocr.readDocument({ imageBase64: 'valid-image' }),
-    'scene_description.json': sceneResult({ description: 'أمامك طاولة خشبية عليها زجاجة ماء ومفتاح، وعلى يمينك مقعد فارغ',
-        detectedObjects: ['table', 'bottle', 'key', 'chair'], confidence: 0.92 }),
+    'scene_description.json': vision.describeScene({
+      imageBase64: 'valid-image',
+    }),
     'traffic_sign_recognition.json': vision.recognizeTrafficSign({
       imageBase64: 'valid-image',
     }),
     'voice_command.json': await voice.processCommand({
       userSpeech: 'عايز أروح مكتب العميد',
-    }, 'fixture-user'),
+    }),
     'navigation_destinations.json': nav.getDestinations(),
     'navigation_route.json': nav.calculateRoute({
       currentQrCode: 'QR_ENTRANCE_01',

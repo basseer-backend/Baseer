@@ -7,7 +7,7 @@ import {
 import { Reflector } from '@nestjs/core';
 import { AppException } from '../exceptions/app.exception';
 import { AppErrorCode } from '../constants/error-codes';
-import { verifyAccessToken } from '../helpers/jwt.helper';
+import { verifyJwt } from '../helpers/jwt.helper';
 import { IS_PUBLIC_KEY } from '../decorators/public.decorator';
 
 @Injectable()
@@ -38,7 +38,12 @@ export class JwtAuthGuard implements CanActivate {
     }
 
     try {
-      const payload = verifyAccessToken(token);
+      const payload = verifyJwt(token);
+
+      // Refresh tokens must NEVER be accepted as access tokens
+      if (payload.type && payload.type !== 'access') {
+        throw new AppException(AppErrorCode.UNAUTHORIZED);
+      }
 
       const userId = payload.sub || payload.userId;
       if (!userId) {

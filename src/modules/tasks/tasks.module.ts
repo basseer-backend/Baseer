@@ -7,8 +7,6 @@ import { TaskModelRunRepository } from '../../database/repositories/task-model-r
 import { TasksController } from './tasks.controller';
 import { TasksService } from './tasks.service';
 import { RedisTaskStoreService } from './services/redis-task-store.service';
-import { ModelRunReconciler } from './services/model-run-reconciler.service';
-import { TaskModelRunsService } from './services/task-model-runs.service';
 import { RedisModule } from '../../common/redis/redis.module';
 
 @Module({
@@ -18,16 +16,13 @@ import { RedisModule } from '../../common/redis/redis.module';
   ],
   controllers: [TasksController],
   providers: [
-    ModelRunReconciler,
     TasksService,
-    TaskModelRunsService,
     TaskExecutionRepository,
     TaskModelRunRepository,
     RedisTaskStoreService,
   ],
   exports: [
     TasksService,
-    TaskModelRunsService,
     TaskExecutionRepository,
     TaskModelRunRepository,
     RedisTaskStoreService,

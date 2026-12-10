@@ -8,6 +8,8 @@ import { Capabilities, InferenceError, InferenceRequest, InferenceResult } from 
 
 import { CURRENCY_PROVIDER, CurrencyProvider, currencyResult, isScore } from '../vision/currency-recognition';
 
+import { SCENE_PROVIDER, SceneProvider, sceneResult } from '../vision/scene-description';
+
 export const VOICE_INTENT_ADAPTER = Symbol('VOICE_INTENT_ADAPTER');
 type TaskAttempt = { taskId: string; attemptId: string };
 type Output = Capabilities[keyof Capabilities]['output'];
@@ -20,6 +22,7 @@ export class AiOrchestrator implements IAiVoiceAgentClient {
     private readonly ocr: OcrService,
     private readonly runs: TaskModelRunsService,
     @Inject(CURRENCY_PROVIDER) private readonly currency: CurrencyProvider | null = null,
+    @Inject(SCENE_PROVIDER) private readonly scene: SceneProvider | null = null,
   ) {}
 
   get runsLocally() { return this.voice.runsLocally === true; }
@@ -38,6 +41,21 @@ export class AiOrchestrator implements IAiVoiceAgentClient {
         const { text, language, correlationId } = request.input;
         return { identifier: this.runsLocally ? 'voice-intent-mock' : 'voice-intent-agent',
           invoke: () => this.voice.classifyIntent(text, language, correlationId) };
+      }
+      case 'scene_description': {
+        if (request.input.cloudAiConsent !== true) {
+          throw new InferenceError('execution', AppErrorCode.CONSENT_REQUIRED, false);
+        }
+        const provider = this.scene;
+        if (!provider) throw new InferenceError('unconfigured', AppErrorCode.SERVICE_UNAVAILABLE, false);
+        return { identifier: 'vision-scene-description', invoke: async () => {
+          try {
+            return sceneResult(await provider.describe(request.input.imageBase64, 'ar-EG'));
+          } catch (error) {
+            if (error instanceof InferenceError) throw error;
+            throw new InferenceError('execution', AppErrorCode.SERVICE_UNAVAILABLE, false);
+          }
+        } };
       }
       case 'currency_recognition': {
         const provider = this.currency;

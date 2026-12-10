@@ -6,7 +6,10 @@ import type { AiAgentClassificationRequest, AiIntentClassificationResult } from 
 import type { CurrencyLanguage } from '../vision/currency-recognition';
 import type { CurrencyResultDto } from '../vision/dto/currency-result.dto';
 
+import type { SceneDescriptionDto } from '../vision/dto/scene-description.dto';
+
 export interface Capabilities {
+  scene_description: { input: { imageBase64: string; cloudAiConsent: boolean }; output: SceneDescriptionDto };
   currency_recognition: { input: { imageBase64: string; language: CurrencyLanguage; cloudAiConsent: boolean }; output: CurrencyResultDto };
   voice_intent: { input: AiAgentClassificationRequest; output: AiIntentClassificationResult };
   document_ocr: { input: { imageBase64: string }; output: OcrResultDto };

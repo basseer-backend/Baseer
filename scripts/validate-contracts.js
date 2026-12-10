@@ -1,3 +1,4 @@
+const { sceneResult } = require('../dist/modules/vision/scene-description');
 const { currencyResult } = require('../dist/modules/vision/currency-recognition');
 require('reflect-metadata');
 const fs = require('fs');
@@ -148,7 +149,8 @@ async function validate() {
     'face_expression.json': vision.detectFaceExpression({ imageBase64: 'valid-image' }),
     'obstacle_detection.json': vision.detectObstacles({ imageBase64: 'valid-image' }),
     'ocr.json': ocr.readDocument({ imageBase64: 'valid-image' }),
-    'scene_description.json': vision.describeScene({ imageBase64: 'valid-image' }),
+    'scene_description.json': sceneResult({ description: 'أمامك طاولة خشبية عليها زجاجة ماء ومفتاح، وعلى يمينك مقعد فارغ',
+        detectedObjects: ['table', 'bottle', 'key', 'chair'], confidence: 0.92 }),
     'traffic_sign_recognition.json': vision.recognizeTrafficSign({ imageBase64: 'valid-image' }),
     'voice_command.json': await voice.processCommand({ userSpeech: 'عايز أروح مكتب العميد' }, 'fixture-user'),
     'navigation_destinations.json': nav.getDestinations(),

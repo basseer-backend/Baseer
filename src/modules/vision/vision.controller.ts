@@ -1,7 +1,6 @@
 import { Controller, Post, Body, HttpCode, HttpStatus, UseGuards, UsePipes } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { ImageInputDto } from '../../common/dto/image-input.dto';
-import { SceneDescriptionDto } from './dto/scene-description.dto';
 import { ColorResultDto } from './dto/color-result.dto';
 import { TrafficSignResultDto } from './dto/traffic-sign-result.dto';
 import { FaceExpressionResultDto } from './dto/face-expression-result.dto';
@@ -22,34 +21,6 @@ import { ImageSanitizerPipe } from '../../common/pipes/image-sanitizer.pipe';
 @UsePipes(ImageSanitizerPipe)
 @Controller('vision')
 export class VisionController {
-  @Post('describe')
-  @HttpCode(HttpStatus.OK)
-  @ApiOperation({
-    summary: 'Describe objects and general scene in front of user',
-    description:
-      'Provides full Arabic contextual description of surroundings. Fake test triggers: "blurry", "dark", "unsupported", "toolarge", "lowconfidence", "timeout".',
-  })
-  @ApiOkEnvelope(SceneDescriptionDto)
-  @ApiErrorExamples(
-    AppErrorCode.UNAUTHORIZED,
-    AppErrorCode.IMAGE_BLURRY,
-    AppErrorCode.IMAGE_TOO_DARK,
-    AppErrorCode.UNSUPPORTED_IMAGE_FORMAT,
-    AppErrorCode.LOW_CONFIDENCE,
-    AppErrorCode.REQUEST_TIMEOUT,
-    AppErrorCode.VALIDATION_FAILED,
-    AppErrorCode.FILE_TOO_LARGE,
-  )
-  describeScene(@Body() body: ImageInputDto): SceneDescriptionDto {
-    validateImageInput(body.imageBase64);
-    return {
-      description:
-        'أمامك طاولة خشبية عليها زجاجة ماء ومفتاح، وعلى يمينك مقعد فارغ',
-      detectedObjects: ['table', 'bottle', 'key', 'chair'],
-      confidence: 0.92,
-    };
-  }
-
   @Post('color')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({

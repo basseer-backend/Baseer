@@ -2403,7 +2403,7 @@
                       "success": false,
                       "statusCode": 403,
                       "errorCode": "ERR_CONSENT_REQUIRED",
-                      "message": "يلزم الموافقة على استخدام خدمات الذكاء الاصطناعي السحابية لاستخدام الأوامر الصوتية",
+                      "message": "يلزم الموافقة على استخدام خدمات الذكاء الاصطناعي السحابية لاستخدام هذه الميزة",
                       "timestamp": "2026-11-06T14:30:00.000Z"
                     }
                   }
@@ -2545,7 +2545,7 @@
     },
     "/api/v1/vision/describe": {
       "post": {
-        "description": "Provides full Arabic contextual description of surroundings. Fake test triggers: \"blurry\", \"dark\", \"unsupported\", \"toolarge\", \"lowconfidence\", \"timeout\".",
+        "description": "Returns Arabic narration after checking stored Cloud AI consent. Requires a configured scene provider.",
         "operationId": "VisionController_describeScene",
         "parameters": [],
         "requestBody": {
@@ -2627,6 +2627,28 @@
               }
             }
           },
+          "403": {
+            "description": "Error responses for HTTP 403",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                },
+                "examples": {
+                  "ERR_CONSENT_REQUIRED": {
+                    "summary": "ERR_CONSENT_REQUIRED",
+                    "value": {
+                      "success": false,
+                      "statusCode": 403,
+                      "errorCode": "ERR_CONSENT_REQUIRED",
+                      "message": "يلزم الموافقة على استخدام خدمات الذكاء الاصطناعي السحابية لاستخدام هذه الميزة",
+                      "timestamp": "2026-11-06T14:30:00.000Z"
+                    }
+                  }
+                }
+              }
+            }
+          },
           "413": {
             "description": "Error responses for HTTP 413",
             "content": {
@@ -2657,26 +2679,6 @@
                   "$ref": "#/components/schemas/ErrorResponseDto"
                 },
                 "examples": {
-                  "ERR_IMAGE_BLURRY": {
-                    "summary": "ERR_IMAGE_BLURRY",
-                    "value": {
-                      "success": false,
-                      "statusCode": 422,
-                      "errorCode": "ERR_IMAGE_BLURRY",
-                      "message": "الصورة مشوشة أو غير واضحة، يرجى إعادة التقاطها بثبات",
-                      "timestamp": "2026-11-06T14:30:00.000Z"
-                    }
-                  },
-                  "ERR_IMAGE_TOO_DARK": {
-                    "summary": "ERR_IMAGE_TOO_DARK",
-                    "value": {
-                      "success": false,
-                      "statusCode": 422,
-                      "errorCode": "ERR_IMAGE_TOO_DARK",
-                      "message": "الإضاءة ضعيفة جداً، يرجى تشغيل الفلاش أو الانتقال لمكان مضيء",
-                      "timestamp": "2026-11-06T14:30:00.000Z"
-                    }
-                  },
                   "ERR_UNSUPPORTED_IMAGE_FORMAT": {
                     "summary": "ERR_UNSUPPORTED_IMAGE_FORMAT",
                     "value": {
@@ -2684,16 +2686,6 @@
                       "statusCode": 422,
                       "errorCode": "ERR_UNSUPPORTED_IMAGE_FORMAT",
                       "message": "صيغة الصورة غير مدعومة، يرجى إرسال صورة JPEG أو PNG",
-                      "timestamp": "2026-11-06T14:30:00.000Z"
-                    }
-                  },
-                  "ERR_LOW_CONFIDENCE": {
-                    "summary": "ERR_LOW_CONFIDENCE",
-                    "value": {
-                      "success": false,
-                      "statusCode": 422,
-                      "errorCode": "ERR_LOW_CONFIDENCE",
-                      "message": "لم أتمكن من التأكد من النتيجة، يرجى المحاولة مرة أخرى بشكل أوضح",
                       "timestamp": "2026-11-06T14:30:00.000Z"
                     }
                   }
@@ -2716,6 +2708,28 @@
                       "statusCode": 500,
                       "errorCode": "ERR_INTERNAL_SERVER_ERROR",
                       "message": "حدث خطأ غير متوقع في الخادم",
+                      "timestamp": "2026-11-06T14:30:00.000Z"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Error responses for HTTP 503",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                },
+                "examples": {
+                  "ERR_SERVICE_UNAVAILABLE": {
+                    "summary": "ERR_SERVICE_UNAVAILABLE",
+                    "value": {
+                      "success": false,
+                      "statusCode": 503,
+                      "errorCode": "ERR_SERVICE_UNAVAILABLE",
+                      "message": "الخدمة غير متوفرة حالياً، حاول لاحقاً",
                       "timestamp": "2026-11-06T14:30:00.000Z"
                     }
                   }
@@ -2855,7 +2869,7 @@
                       "success": false,
                       "statusCode": 403,
                       "errorCode": "ERR_CONSENT_REQUIRED",
-                      "message": "يلزم الموافقة على استخدام خدمات الذكاء الاصطناعي السحابية لاستخدام الأوامر الصوتية",
+                      "message": "يلزم الموافقة على استخدام خدمات الذكاء الاصطناعي السحابية لاستخدام هذه الميزة",
                       "timestamp": "2026-11-06T14:30:00.000Z"
                     }
                   }
@@ -4659,7 +4673,7 @@
           "imageBase64": {
             "type": "string",
             "example": "data:image/jpeg;base64,/9j/4AAQSkZJRg...",
-            "description": "Base64 encoded image string (JPEG/PNG). Testing fake triggers: send \"blurry\" for ERR_IMAGE_BLURRY, \"dark\" for ERR_IMAGE_TOO_DARK, \"notext\" for ERR_NO_TEXT_DETECTED (OCR only), \"unsupported\" for ERR_UNSUPPORTED_IMAGE_FORMAT, \"toolarge\" for ERR_FILE_TOO_LARGE, \"lowconfidence\" for ERR_LOW_CONFIDENCE, or \"timeout\" for ERR_REQUEST_TIMEOUT."
+            "description": "Base64-encoded JPEG, PNG, WebP or AVIF, optionally prefixed with a Base64 data URI. The sanitizer checks the file signature and decodes the image. The decoded file size limit defaults to 7 MiB (7,340,032 bytes; IMAGE_MAX_BYTES). The width × height limit defaults to 50,000,000 pixels (IMAGE_MAX_PIXELS). The server normalizes the image to sRGB JPEG, strips metadata and flattens transparency onto white."
           }
         },
         "required": [

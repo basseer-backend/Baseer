@@ -1,3 +1,8 @@
+import { Test } from '@nestjs/testing';
+import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
+import { AiOrchestrator } from '../src/modules/inference/ai-orchestrator';
+import { SceneController } from '../src/modules/vision/scene.controller';
+import { sceneResult } from '../src/modules/vision/scene-description';
 import { currencyResult } from '../src/modules/vision/currency-recognition';
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import * as fs from 'fs';
@@ -39,6 +44,35 @@ describe('Contracts Verification against Official Contracts', () => {
   const expectedVersion = fs.existsSync(versionFile)
     ? fs.readFileSync(versionFile, 'utf8').trim()
     : '1.0.0';
+
+  it('publishes the Nest scene operation and its referenced schemas', async () => {
+    const moduleRef = await Test.createTestingModule({
+      controllers: [SceneController],
+      providers: [
+        { provide: AiOrchestrator, useValue: {} },
+        { provide: UserPreferenceRepository, useValue: {} },
+      ],
+    }).compile();
+    const app = moduleRef.createNestApplication();
+    try {
+      app.setGlobalPrefix('api/v1');
+      const generated = SwaggerModule.createDocument(app, new DocumentBuilder().build());
+      const published = JSON.parse(fs.readFileSync(path.join(rootDir, 'openapi.json'), 'utf8'));
+      const route = '/api/v1/vision/describe';
+      expect(generated.paths[route].post).toBeDefined();
+      expect(published.paths[route].post).toEqual(generated.paths[route].post);
+
+      // This module contains only the scene endpoint. Compare all its generated
+      // schemas, including nested references and both response envelopes.
+      const schemas = generated.components?.schemas ?? {};
+      expect(Object.keys(schemas)).toEqual(expect.arrayContaining(['ImageInputDto', 'SceneDescriptionDto']));
+      for (const [name, schema] of Object.entries(schemas)) {
+        expect(published.components.schemas[name], name).toEqual(schema);
+      }
+    } finally {
+      await app.close();
+    }
+  }, 60000);
 
   it('contract-version.txt must match official version format', () => {
     expect(fs.existsSync(versionFile)).toBe(true);
@@ -165,9 +199,8 @@ describe('Contracts Verification against Official Contracts', () => {
         imageBase64: 'valid-image',
       }),
       'ocr.json': ocr.readDocument({ imageBase64: 'valid-image' }),
-      'scene_description.json': vision.describeScene({
-        imageBase64: 'valid-image',
-      }),
+      'scene_description.json': sceneResult({ description: 'أمامك طاولة خشبية عليها زجاجة ماء ومفتاح، وعلى يمينك مقعد فارغ',
+        detectedObjects: ['table', 'bottle', 'key', 'chair'], confidence: 0.92 }),
       'traffic_sign_recognition.json': vision.recognizeTrafficSign({
         imageBase64: 'valid-image',
       }),

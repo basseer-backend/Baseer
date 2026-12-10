@@ -129,9 +129,10 @@ remains synchronous and checks cloud AI consent before remote classification.
 | Capability | Adapter and availability |
 | --- | --- |
 | `voice_intent` | `HttpAiVoiceAgentClient` posts JSON containing `text`, `language` and optional `correlationId` to the configured classifier. The backend-side contract is in `ai-agent.interface.ts` and the adapter validates and normalizes the response. `AI_VOICE_AGENT_MOCK_ENABLED=true` selects the existing non-production local mock. |
+| `scene_description` | Synchronous `POST /api/v1/vision/describe`. Checks the authenticated user’s stored Cloud AI consent on each request before sending a normalized JPEG. Returns Arabic narration, detected object labels and confidence. The provider is disabled until the Python endpoint, authentication and request/response contract are verified. |
 | `currency_recognition` | Synchronous, consent-gated recognition. The production provider is unconfigured pending an upstream contract and calibrated acceptance policy; see the currency contract below. |
 | `document_ocr` | The queued worker routes to the existing local demo only when explicitly enabled. Synchronous demo OCR keeps its existing API. A production Python OCR request, response and model identity contract is still needed. |
-| Speech transcription and synthesis, vision (objects, obstacles, scene, signs, colour, VQA, expression), navigation | No verified remote inference adapter in this repository. The registry's planned models and Flutter-facing fixtures describe no Python wire contract. Existing demo, local and unavailable endpoint behavior remains in the respective modules. |
+| Speech transcription and synthesis, vision (objects, obstacles, signs, colour, VQA, expression), navigation | No verified remote inference adapter in this repository. The registry's planned models and Flutter-facing fixtures describe no Python wire contract. Existing demo, local and unavailable endpoint behavior remains in the respective modules. |
 
 Configure `AI_VOICE_AGENT_URL` as an HTTP(S) base URL, `AI_VOICE_AGENT_CLASSIFY_PATH`
 (default `intent/classify`), `AI_VOICE_AGENT_TIMEOUT_MS` (default 4000, positive

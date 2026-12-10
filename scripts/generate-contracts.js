@@ -64,8 +64,6 @@ function writeJson(filePath, data) {
 }
 
 async function generate() {
-  process.env.NODE_ENV = 'test';
-  process.env.BASEER_DEMO_RESULTS_ENABLED = 'true';
   // 1. contract-version.txt
   const versionEol =
     (fs.existsSync(versionFile) &&
@@ -128,20 +126,22 @@ async function generate() {
   }
 
   // 6. fixtures/success/*.json
+  // Contract fixtures exercise the opt-in demo paths.
+  process.env.NODE_ENV = 'test';
+  process.env.BASEER_DEMO_RESULTS_ENABLED = 'true';
   const vision = new VisionController();
   const ocr = new OcrController();
   const voiceService = new VoiceAssistantService(
     new MockAiVoiceAgentClient(),
     new VoiceActionMapperService(),
+    { findByUserId: async () => null },
   );
   const voice = new VoiceController(voiceService);
   const nav = new NavigationController();
 
   const successPayloads = {
     'color_detection.json': vision.detectColor({ imageBase64: 'valid-image' }),
-    'currency_recognition.json': vision.recognizeCurrency({
-      imageBase64: 'valid-image',
-    }),
+    'currency_recognition.json': vision.recognizeCurrency({ imageBase64: 'valid-image' }),
     'face_expression.json': vision.detectFaceExpression({
       imageBase64: 'valid-image',
     }),
@@ -157,7 +157,7 @@ async function generate() {
     }),
     'voice_command.json': await voice.processCommand({
       userSpeech: 'عايز أروح مكتب العميد',
-    }),
+    }, 'fixture-user'),
     'navigation_destinations.json': nav.getDestinations(),
     'navigation_route.json': nav.calculateRoute({
       currentQrCode: 'QR_ENTRANCE_01',

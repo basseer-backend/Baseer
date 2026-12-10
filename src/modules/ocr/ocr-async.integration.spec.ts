@@ -1,3 +1,4 @@
+import { AiOrchestrator } from '../inference/ai-orchestrator';
 import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest';
 import * as crypto from 'crypto';
 import * as fs from 'fs';
@@ -128,6 +129,7 @@ describe.skipIf(!redisPort || !redisDb)('OCR integration with local Redis and Bu
     } as unknown as TaskModelRunRepository, redisTaskStore);
     processor = new OcrProcessor(
       ocrService, tempStorage, tasksServiceAdapter, modelRuns,
+      new AiOrchestrator({ classifyIntent: vi.fn() }, ocrService, modelRuns),
     );
 
     lifecycleService = new OcrTaskLifecycleService(

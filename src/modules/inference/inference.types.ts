@@ -1,0 +1,28 @@
+import { AppErrorCode } from '../../common/constants/error-codes';
+import { AppException } from '../../common/exceptions/app.exception';
+import type { OcrResultDto } from '../ocr/dto/ocr-result.dto';
+import type { AiAgentClassificationRequest, AiIntentClassificationResult } from '../voice/clients/ai-agent.interface';
+
+
+export interface Capabilities {
+  voice_intent: { input: AiAgentClassificationRequest; output: AiIntentClassificationResult };
+  document_ocr: { input: { imageBase64: string }; output: OcrResultDto };
+}
+
+export type InferenceRequest = {
+  [K in keyof Capabilities]: { capability: K; input: Capabilities[K]['input'] }
+}[keyof Capabilities];
+
+export type FailureReason = 'unsupported' | 'unconfigured' | 'timeout' | 'connection'
+  | 'upstream_http' | 'invalid_response' | 'execution';
+
+export class InferenceError extends AppException {
+  constructor(readonly reason: FailureReason, code: AppErrorCode, readonly retryable: boolean) {
+    super(code);
+  }
+}
+
+export type InferenceResult<T> =
+  | { ok: true; result: T; model: { identifier: string; version: string | null;
+      versionSource: 'configured' | 'provider' | null }; runId: string | null }
+  | { ok: false; reason: FailureReason; code: AppErrorCode; retryable: boolean };

@@ -1,3 +1,4 @@
+import { AiOrchestrator } from '../../inference/ai-orchestrator';
 import { describe, it, expect, beforeEach, vi, afterEach } from 'vitest';
 import { Logger } from '@nestjs/common';
 import { UnrecoverableError } from 'bullmq';
@@ -22,6 +23,7 @@ describe('OcrProcessor', () => {
   let tempStorage: OcrTempStorageService;
   let tasksService: TasksService;
   let receipts: { saveRunEnd: ReturnType<typeof vi.fn>; acknowledgeRunEnd: ReturnType<typeof vi.fn> };
+  let inference: AiOrchestrator;
   let modelRuns: TaskModelRunsService;
   let runRepo: { reserve: ReturnType<typeof vi.fn>; updateMany: ReturnType<typeof vi.fn> };
 
@@ -62,7 +64,8 @@ describe('OcrProcessor', () => {
     };
     receipts = { saveRunEnd: vi.fn(), acknowledgeRunEnd: vi.fn() };
     modelRuns = new TaskModelRunsService(runRepo as unknown as TaskModelRunRepository, receipts);
-    processor = new OcrProcessor(ocrService, tempStorage, tasksService, modelRuns);
+    inference = new AiOrchestrator({ classifyIntent: vi.fn() }, ocrService, modelRuns);
+    processor = new OcrProcessor(ocrService, tempStorage, tasksService, modelRuns, inference);
   });
 
   it('tries PostgreSQL directly when saving the Redis end receipt is unavailable', async () => {
@@ -89,6 +92,7 @@ describe('OcrProcessor', () => {
       tempStorage,
       tasksService,
       modelRuns,
+      inference,
       mockConfig,
     );
     const fakeWorker = { concurrency: 1 };

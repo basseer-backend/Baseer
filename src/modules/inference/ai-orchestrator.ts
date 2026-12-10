@@ -6,6 +6,8 @@ import { TaskModelRunsService, failureCode } from '../tasks/services/task-model-
 import type { IAiVoiceAgentClient } from '../voice/clients/ai-agent.interface';
 import { Capabilities, InferenceError, InferenceRequest, InferenceResult } from './inference.types';
 
+import { CURRENCY_PROVIDER, CurrencyProvider, currencyResult, isScore } from '../vision/currency-recognition';
+
 export const VOICE_INTENT_ADAPTER = Symbol('VOICE_INTENT_ADAPTER');
 type TaskAttempt = { taskId: string; attemptId: string };
 type Output = Capabilities[keyof Capabilities]['output'];
@@ -17,6 +19,7 @@ export class AiOrchestrator implements IAiVoiceAgentClient {
     private readonly voice: IAiVoiceAgentClient & { assertConfigured?(): void },
     private readonly ocr: OcrService,
     private readonly runs: TaskModelRunsService,
+    @Inject(CURRENCY_PROVIDER) private readonly currency: CurrencyProvider | null = null,
   ) {}
 
   get runsLocally() { return this.voice.runsLocally === true; }
@@ -35,6 +38,16 @@ export class AiOrchestrator implements IAiVoiceAgentClient {
         const { text, language, correlationId } = request.input;
         return { identifier: this.runsLocally ? 'voice-intent-mock' : 'voice-intent-agent',
           invoke: () => this.voice.classifyIntent(text, language, correlationId) };
+      }
+      case 'currency_recognition': {
+        const provider = this.currency;
+        if (!provider || !isScore(provider.minimumConfidence)) {
+          throw new InferenceError('unconfigured', AppErrorCode.SERVICE_UNAVAILABLE, false);
+        }
+        const { imageBase64, language, cloudAiConsent } = request.input;
+        if (cloudAiConsent !== true) throw new InferenceError('execution', AppErrorCode.CONSENT_REQUIRED, false);
+        return { identifier: 'vision-currency-recognition', invoke: async () =>
+          currencyResult(await provider.predict(imageBase64), provider.minimumConfidence, language) };
       }
       case 'document_ocr': {
         const { imageBase64 } = request.input;

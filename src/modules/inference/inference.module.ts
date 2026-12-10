@@ -1,3 +1,4 @@
+import { CURRENCY_PROVIDER } from '../vision/currency-recognition';
 import { Module } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { OcrService } from '../ocr/ocr.service';
@@ -8,7 +9,7 @@ import { AiOrchestrator, VOICE_INTENT_ADAPTER } from './ai-orchestrator';
 
 @Module({
   imports: [TasksModule],
-  providers: [OcrService, AiOrchestrator, {
+  providers: [{ provide: CURRENCY_PROVIDER, useValue: null }, OcrService, AiOrchestrator, {
     provide: VOICE_INTENT_ADAPTER,
     inject: [ConfigService],
     useFactory(config: ConfigService) {

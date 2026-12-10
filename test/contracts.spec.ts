@@ -1,3 +1,4 @@
+import { currencyResult } from '../src/modules/vision/currency-recognition';
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import * as fs from 'fs';
 import * as path from 'path';
@@ -127,6 +128,7 @@ describe('Contracts Verification against Official Contracts', () => {
     const expectedFiles = [
       'color_detection.json',
       'currency_recognition.json',
+      'currency_uncertain.json',
       'face_expression.json',
       'obstacle_detection.json',
       'ocr.json',
@@ -153,7 +155,9 @@ describe('Contracts Verification against Official Contracts', () => {
 
     const controllerOutputs: Record<string, unknown> = {
       'color_detection.json': vision.detectColor({ imageBase64: 'valid-image' }),
-      'currency_recognition.json': vision.recognizeCurrency({ imageBase64: 'valid-image' }),
+      'currency_recognition.json': currencyResult({ kind: 'candidate', currency: 'EGP', denomination: 50,
+        confidence: 0.98, condition: 'New Banknote' }, 0.9, 'ar-EG'),
+      'currency_uncertain.json': currencyResult({ kind: 'no_banknote' }, 0.9, 'ar-EG'),
       'face_expression.json': vision.detectFaceExpression({
         imageBase64: 'valid-image',
       }),

@@ -1,0 +1,200 @@
+{
+  "date": "2026-12-21T23:40:30.679Z",
+  "commit": "4ffc46c",
+  "totals": {
+    "total": 31,
+    "pass": 18,
+    "fail": 0,
+    "pending": 9,
+    "bug": 4,
+    "skipped": 0
+  },
+  "results": [
+    {
+      "id": "SAFE-DARK-01",
+      "scenario": "OCR trigger words (\"dark\", \"blurry\", \"notext\") return their documented 422 error codes over real HTTP",
+      "status": "BUG",
+      "testFile": "test/safety/dark-and-unusable-images.safety.spec.ts"
+    },
+    {
+      "id": "SAFE-DARK-01",
+      "scenario": "unreachable trigger words still fail closed (no fabricated output) over real HTTP",
+      "status": "PASS",
+      "testFile": "test/safety/dark-and-unusable-images.safety.spec.ts"
+    },
+    {
+      "id": "SAFE-DARK-01",
+      "scenario": "Vision stub trigger words (\"dark\", \"blurry\") return their documented 422 error codes over real HTTP",
+      "status": "BUG",
+      "testFile": "test/safety/dark-and-unusable-images.safety.spec.ts"
+    },
+    {
+      "id": "SAFE-DARK-02",
+      "scenario": "currency returns uncertain with null denomination/currency and Arabic lighting advice when provider cannot judge the image",
+      "status": "PASS",
+      "testFile": "test/safety/dark-and-unusable-images.safety.spec.ts"
+    },
+    {
+      "id": "SAFE-DARK-02",
+      "scenario": "describe has no uncertain/unreadable-image response path when provider cannot judge image quality",
+      "status": "PENDING",
+      "testFile": "test/safety/dark-and-unusable-images.safety.spec.ts"
+    },
+    {
+      "id": "SAFE-DARK-03",
+      "scenario": "very low-confidence scene description must not be spoken as fact (sceneResult currently accepts any finite confidence in [0, 1] with no threshold or uncertain path)",
+      "status": "PENDING",
+      "testFile": "test/safety/dark-and-unusable-images.safety.spec.ts"
+    },
+    {
+      "id": "SAFE-DARK-04",
+      "scenario": "POST /api/v1/vision/obstacles must return an explicit error on unusable or dark images, never hazardDetected=false (currently a hardcoded stub returning stairs at 1.2m)",
+      "status": "PENDING",
+      "testFile": "test/safety/dark-and-unusable-images.safety.spec.ts"
+    },
+    {
+      "id": "SAFE-DARK-05",
+      "scenario": "POST /api/v1/vision/obstacles must return an explicit error on AI provider failure or timeout, never \"path is clear\" / hazardDetected=false",
+      "status": "PENDING",
+      "testFile": "test/safety/dark-and-unusable-images.safety.spec.ts"
+    },
+    {
+      "id": "SAFE-DARK-06",
+      "scenario": "low-confidence obstacle detection must return uncertain + spoken caution with no distance or hazard claim",
+      "status": "PENDING",
+      "testFile": "test/safety/dark-and-unusable-images.safety.spec.ts"
+    },
+    {
+      "id": "SAFE-DARK-07",
+      "scenario": "VisionController stub routes (color, traffic-signs, face-expression, obstacles) must be disabled in production (no requireDemoResults() guard exists)",
+      "status": "PENDING",
+      "testFile": "test/safety/dark-and-unusable-images.safety.spec.ts"
+    },
+    {
+      "id": "SAFE-DARK-08",
+      "scenario": "map upstream provider image-quality errors (too dark / blurry) to ERR_IMAGE_TOO_DARK and ERR_IMAGE_BLURRY on describe and currency",
+      "status": "PENDING",
+      "testFile": "test/safety/dark-and-unusable-images.safety.spec.ts"
+    },
+    {
+      "id": "SAFE-DARK-09",
+      "scenario": "color, traffic-signs, and face-expression must reject unusable or low-confidence images instead of returning static stub data",
+      "status": "PENDING",
+      "testFile": "test/safety/dark-and-unusable-images.safety.spec.ts"
+    },
+    {
+      "id": "SAFE-GPS-01",
+      "scenario": "indoor navigation lists destinations and calculates a route using QR and destinationId only (no GPS fields)",
+      "status": "PASS",
+      "testFile": "test/safety/no-gps.safety.spec.ts"
+    },
+    {
+      "id": "SAFE-GPS-02",
+      "scenario": "extra GPS/location fields (latitude, longitude, gps) are dropped by ValidationPipe whitelist, never echoed, and never logged",
+      "status": "PASS",
+      "testFile": "test/safety/no-gps.safety.spec.ts"
+    },
+    {
+      "id": "SAFE-GPS-03",
+      "scenario": "missing/invalid/unregistered QR, unknown destination, and route failure return explicit error codes and never invent a route",
+      "status": "PASS",
+      "testFile": "test/safety/no-gps.safety.spec.ts"
+    },
+    {
+      "id": "SAFE-GPS-04",
+      "scenario": "real graph-based indoor routing service (NavigationController currently serves hardcoded destinations, QR labels, and fixed 30m/3-step routes)",
+      "status": "PENDING",
+      "testFile": "test/safety/no-gps.safety.spec.ts"
+    },
+    {
+      "id": "SAFE-SEC-01",
+      "scenario": "unauthenticated requests get 401 on every image route and providers are never called",
+      "status": "PASS",
+      "testFile": "test/safety/killed-services.safety.spec.ts"
+    },
+    {
+      "id": "SAFE-SVC-01",
+      "scenario": "unreachable AI provider on describe and currency returns 503 ERR_SERVICE_UNAVAILABLE with no fabricated data",
+      "status": "PASS",
+      "testFile": "test/safety/killed-services.safety.spec.ts"
+    },
+    {
+      "id": "SAFE-SVC-02",
+      "scenario": "provider timeout including mid-body stall returns 504 ERR_REQUEST_TIMEOUT",
+      "status": "PASS",
+      "testFile": "test/safety/killed-services.safety.spec.ts"
+    },
+    {
+      "id": "SAFE-SVC-03",
+      "scenario": "malformed or contract-violating provider response returns 503 with nothing partial surfaced",
+      "status": "PASS",
+      "testFile": "test/safety/killed-services.safety.spec.ts"
+    },
+    {
+      "id": "SAFE-SVC-04",
+      "scenario": "unconfigured currency provider enforces 403 ERR_CONSENT_REQUIRED before 503",
+      "status": "BUG",
+      "testFile": "test/safety/killed-services.safety.spec.ts"
+    },
+    {
+      "id": "SAFE-SVC-04",
+      "scenario": "unconfigured describe provider returns 503 when consent is on and enforces 403 ERR_CONSENT_REQUIRED first when consent is off",
+      "status": "PASS",
+      "testFile": "test/safety/killed-services.safety.spec.ts"
+    },
+    {
+      "id": "SAFE-SVC-05",
+      "scenario": "unreadable consent store fails closed on describe (503) and currency (no provider call, no leak)",
+      "status": "PASS",
+      "testFile": "test/safety/killed-services.safety.spec.ts"
+    },
+    {
+      "id": "SAFE-SVC-05",
+      "scenario": "unreadable consent store on currency returns 503 ERR_SERVICE_UNAVAILABLE like describe",
+      "status": "BUG",
+      "testFile": "test/safety/killed-services.safety.spec.ts"
+    },
+    {
+      "id": "SAFE-SVC-06",
+      "scenario": "withdrawn or missing Cloud AI consent returns 403 ERR_CONSENT_REQUIRED and never calls the provider",
+      "status": "PASS",
+      "testFile": "test/safety/killed-services.safety.spec.ts"
+    },
+    {
+      "id": "SAFE-SVC-07",
+      "scenario": "voice/command returns 503/504 with no actionToTriggerOnMobile or guessed intent when AI agent is down, stalls, or returns garbage",
+      "status": "PASS",
+      "testFile": "test/safety/killed-services.safety.spec.ts"
+    },
+    {
+      "id": "SAFE-SVC-08",
+      "scenario": "voice/transcribe fails safely (503/504) when speech provider is unconfigured, down, times out, or FFmpeg/FFprobe is missing",
+      "status": "PASS",
+      "testFile": "test/safety/killed-services.safety.spec.ts"
+    },
+    {
+      "id": "SAFE-SVC-09",
+      "scenario": "async OCR enqueue failure deletes temp file, marks task FAILED, and returns no phantom task id; Redis failure rolls back DB row",
+      "status": "PASS",
+      "testFile": "test/safety/killed-services.safety.spec.ts"
+    },
+    {
+      "id": "SAFE-SVC-10",
+      "scenario": "orphaned PENDING/PROCESSING OCR tasks are reconciled to FAILED and temp files are cleaned when worker dies mid-job",
+      "status": "PASS",
+      "testFile": "test/safety/killed-services.safety.spec.ts"
+    },
+    {
+      "id": "SAFE-SVC-11",
+      "scenario": "error responses never leak image data, tokens, provider response bodies, endpoints, or stack traces",
+      "status": "PASS",
+      "testFile": "test/safety/killed-services.safety.spec.ts"
+    },
+    {
+      "id": "SAFE-SVC-12",
+      "scenario": "if model-run reservation fails, the model is never invoked and ERR_SERVICE_UNAVAILABLE is surfaced",
+      "status": "PASS",
+      "testFile": "test/safety/killed-services.safety.spec.ts"
+    }
+  ]
+}

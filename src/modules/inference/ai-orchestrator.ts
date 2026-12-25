@@ -58,12 +58,12 @@ export class AiOrchestrator implements IAiVoiceAgentClient {
         } };
       }
       case 'currency_recognition': {
+        const { imageBase64, language, cloudAiConsent } = request.input;
+        if (cloudAiConsent !== true) throw new InferenceError('execution', AppErrorCode.CONSENT_REQUIRED, false);
         const provider = this.currency;
         if (!provider || !isScore(provider.minimumConfidence)) {
           throw new InferenceError('unconfigured', AppErrorCode.SERVICE_UNAVAILABLE, false);
         }
-        const { imageBase64, language, cloudAiConsent } = request.input;
-        if (cloudAiConsent !== true) throw new InferenceError('execution', AppErrorCode.CONSENT_REQUIRED, false);
         return { identifier: 'vision-currency-recognition', invoke: async () =>
           currencyResult(await provider.predict(imageBase64), provider.minimumConfidence, language) };
       }

@@ -26,7 +26,7 @@ export class VisionController {
   @ApiOperation({
     summary: 'Detect dominant color of target object',
     description:
-      'Extracts dominant color name in Arabic and English with confidence score. Fake test triggers: "blurry", "dark", "unsupported", "toolarge", "lowconfidence", "timeout".',
+      'Extracts dominant color name in Arabic and English with confidence score. Requests must contain valid image data.',
   })
   @ApiOkEnvelope(ColorResultDto)
   @ApiErrorExamples(
@@ -55,7 +55,7 @@ export class VisionController {
   @ApiOperation({
     summary: 'Recognize street traffic signs',
     description:
-      'Identifies pedestrian and street traffic safety signs. Fake test triggers: "blurry", "dark", "unsupported", "toolarge", "lowconfidence", "timeout".',
+      'Identifies pedestrian and street traffic safety signs. Requests must contain valid image data.',
   })
   @ApiOkEnvelope(TrafficSignResultDto)
   @ApiErrorExamples(
@@ -82,7 +82,7 @@ export class VisionController {
   @ApiOperation({
     summary: 'Detect facial expressions of person in frame',
     description:
-      'Detects emotions and facial expressions for social awareness. Fake test triggers: "blurry", "dark", "unsupported", "toolarge", "lowconfidence", "timeout".',
+      'Detects emotions and facial expressions for social awareness. Requests must contain valid image data.',
   })
   @ApiOkEnvelope(FaceExpressionResultDto)
   @ApiErrorExamples(
@@ -109,7 +109,7 @@ export class VisionController {
   @ApiOperation({
     summary: 'Real-time obstacle tracking and safety alert',
     description:
-      'Warns of immediate physical dangers (stairs, holes, poles) with distance and haptic pattern. Fake test triggers: "blurry", "dark", "unsupported", "toolarge", "lowconfidence", "timeout".',
+      'Warns of immediate physical dangers (stairs, holes, poles) with distance and haptic pattern. Requests must contain valid image data.',
   })
   @ApiOkEnvelope(ObstacleResultDto)
   @ApiErrorExamples(

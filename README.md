@@ -176,3 +176,16 @@ outcome. A supported candidate is accepted at or above that adapter's approved
 minimum. Missing or malformed candidate fields are service errors. Tests use a
 loopback HTTP fixture and a test-only minimum of 0.90. No prediction, condition,
 denomination or score is invented for an uncertain result.
+
+---
+
+## 🛡️ Safety tests
+
+Fail-safe tests for no-GPS indoor navigation, dark/unusable images, and killed/failing dependencies live under `test/safety/` and run without Docker, Redis, PostgreSQL, FFmpeg, or external network access.
+
+```bash
+npm run safety:test    # run test/safety only
+npm run safety:report  # run test/safety and write docs/safety/test-results.{md,json}
+```
+
+See [docs/safety/safety-test-plan.md](docs/safety/safety-test-plan.md) for the risk matrix and known gaps, [docs/safety/manual-test-log.md](docs/safety/manual-test-log.md) for device/infrastructure drills, and [docs/safety/test-results.md](docs/safety/test-results.md) for the latest baseline results.

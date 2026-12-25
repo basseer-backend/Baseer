@@ -1849,7 +1849,7 @@
     },
     "/api/v1/ocr/read": {
       "post": {
-        "description": "Extracts text from Base64 image payload. Fake test triggers: pass imageBase64 as \"blurry\", \"dark\", \"notext\", \"unsupported\", \"toolarge\", \"lowconfidence\", or \"timeout\".",
+        "description": "Extracts text from Base64 image payload. When async=true is specified, enqueues an asynchronous OCR job via BullMQ and returns HTTP 202 Accepted with a task tracking payload. Otherwise processes synchronously and returns HTTP 200 OK. Requests must contain valid image data.",
         "operationId": "OcrController_readDocument",
         "parameters": [],
         "requestBody": {
@@ -3001,7 +3001,7 @@
     },
     "/api/v1/vision/color": {
       "post": {
-        "description": "Extracts dominant color name in Arabic and English with confidence score. Fake test triggers: \"blurry\", \"dark\", \"unsupported\", \"toolarge\", \"lowconfidence\", \"timeout\".",
+        "description": "Extracts dominant color name in Arabic and English with confidence score. Requests must contain valid image data.",
         "operationId": "VisionController_detectColor",
         "parameters": [],
         "requestBody": {
@@ -3215,7 +3215,7 @@
     },
     "/api/v1/vision/traffic-signs": {
       "post": {
-        "description": "Identifies pedestrian and street traffic safety signs. Fake test triggers: \"blurry\", \"dark\", \"unsupported\", \"toolarge\", \"lowconfidence\", \"timeout\".",
+        "description": "Identifies pedestrian and street traffic safety signs. Requests must contain valid image data.",
         "operationId": "VisionController_recognizeTrafficSign",
         "parameters": [],
         "requestBody": {
@@ -3429,7 +3429,7 @@
     },
     "/api/v1/vision/face-expression": {
       "post": {
-        "description": "Detects emotions and facial expressions for social awareness. Fake test triggers: \"blurry\", \"dark\", \"unsupported\", \"toolarge\", \"lowconfidence\", \"timeout\".",
+        "description": "Detects emotions and facial expressions for social awareness. Requests must contain valid image data.",
         "operationId": "VisionController_detectFaceExpression",
         "parameters": [],
         "requestBody": {
@@ -3643,7 +3643,7 @@
     },
     "/api/v1/vision/obstacles": {
       "post": {
-        "description": "Warns of immediate physical dangers (stairs, holes, poles) with distance and haptic pattern. Fake test triggers: \"blurry\", \"dark\", \"unsupported\", \"toolarge\", \"lowconfidence\", \"timeout\".",
+        "description": "Warns of immediate physical dangers (stairs, holes, poles) with distance and haptic pattern. Requests must contain valid image data.",
         "operationId": "VisionController_detectObstacles",
         "parameters": [],
         "requestBody": {

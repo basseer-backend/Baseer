@@ -163,7 +163,7 @@ function run() {
     `Safety report written (${commit}): PASS=${counts.PASS} FAIL=${counts.FAIL} PENDING=${counts.PENDING} BUG=${counts.BUG} TOTAL=${total}`,
   );
 
-  process.exit(counts.FAIL > 0 ? 1 : 0);
+  process.exitCode = proc.status === 0 && counts.FAIL === 0 && total > 0 ? 0 : 1;
 }
 
 run();

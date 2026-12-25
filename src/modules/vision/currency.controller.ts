@@ -35,7 +35,9 @@ export class CurrencyController {
     const [user, preferences] = await Promise.all([
       this.users.findOne({ where: { id: userId }, select: { preferredLanguage: true } }),
       this.preferences.findByUserId(userId),
-    ]);
+    ]).catch(() => {
+      throw new AppException(AppErrorCode.SERVICE_UNAVAILABLE);
+    });
     if (!user) throw new AppException(AppErrorCode.UNAUTHORIZED);
     const result = await this.inference.infer({ capability: 'currency_recognition', input: {
       imageBase64: body.imageBase64, language: user.preferredLanguage === 'en-US' ? 'en-US' : 'ar-EG',

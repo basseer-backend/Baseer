@@ -72,7 +72,7 @@ export class OcrController {
   @ApiOperation({
     summary: 'Read text from captured image (Prescription, Menu, Sign)',
     description:
-      'Extracts text from Base64 image payload. When async=true is specified, enqueues an asynchronous OCR job via BullMQ and returns HTTP 202 Accepted with a task tracking payload. Otherwise processes synchronously and returns HTTP 200 OK. Fake test triggers: pass imageBase64 as "blurry", "dark", "notext", "unsupported", "toolarge", "lowconfidence", or "timeout".',
+      'Extracts text from Base64 image payload. When async=true is specified, enqueues an asynchronous OCR job via BullMQ and returns HTTP 202 Accepted with a task tracking payload. Otherwise processes synchronously and returns HTTP 200 OK. Requests must contain valid image data.',
   })
   @ApiQuery({
     name: 'async',

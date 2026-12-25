@@ -67,73 +67,31 @@ describe('Safety: Dark Rooms and Unusable Images', { timeout: 30000 }, () => {
     vi.unstubAllEnvs();
   }, 30000);
 
-  // BUG: ImageSanitizerPipe runs before handler/OcrService and rejects non-image strings.
-  // Expected: POST /api/v1/ocr/read with "dark" -> 422 ERR_IMAGE_TOO_DARK, "blurry" -> 422 ERR_IMAGE_BLURRY, "notext" -> 422 ERR_NO_TEXT_DETECTED.
-  // Actual: "dark" -> 422 ERR_UNSUPPORTED_IMAGE_FORMAT (4 chars pass base64 regex, fail magic bytes); "blurry" and "notext" -> 400 ERR_VALIDATION_FAILED (fail base64 regex).
-  it.skip('SAFE-DARK-01: OCR trigger words ("dark", "blurry", "notext") return their documented 422 error codes over real HTTP', async () => {
-    const cases: Array<[string, AppErrorCode]> = [
-      ['dark', AppErrorCode.IMAGE_TOO_DARK],
-      ['blurry', AppErrorCode.IMAGE_BLURRY],
-      ['notext', AppErrorCode.NO_TEXT_DETECTED],
-    ];
-    for (const [word, code] of cases) {
+  const invalidInputs: Array<[string, number, AppErrorCode]> = [
+    ['dark', 422, AppErrorCode.UNSUPPORTED_IMAGE_FORMAT],
+    ['blurry', 400, AppErrorCode.VALIDATION_FAILED],
+    ['notext', 400, AppErrorCode.VALIDATION_FAILED],
+  ];
+
+  async function expectRejectedImages(route: string) {
+    for (const [imageBase64, status, code] of invalidInputs) {
       const res = await request(app.getHttpServer())
-        .post('/api/v1/ocr/read')
-        .send({ imageBase64: word })
-        .expect(422);
+        .post(route)
+        .send({ imageBase64 })
+        .expect(status);
+      expect(res.body.success).toBe(false);
       expect(res.body.errorCode).toBe(code);
+      expect(res.body.data).toBeUndefined();
     }
+  }
+
+  it('SAFE-DARK-01: OCR rejects non-image inputs without returning fabricated text', async () => {
+    await expectRejectedImages('/api/v1/ocr/read');
   });
 
-  // BUG: ImageSanitizerPipe runs before VisionController handlers and rejects non-image trigger strings.
-  // Expected: POST /api/v1/vision/{color,traffic-signs,face-expression,obstacles} with "dark" -> 422 ERR_IMAGE_TOO_DARK, "blurry" -> 422 ERR_IMAGE_BLURRY.
-  // Actual: "dark" -> 422 ERR_UNSUPPORTED_IMAGE_FORMAT; "blurry" -> 400 ERR_VALIDATION_FAILED.
-  it.skip('SAFE-DARK-01: Vision stub trigger words ("dark", "blurry") return their documented 422 error codes over real HTTP', async () => {
-    const routes = [
-      '/api/v1/vision/color',
-      '/api/v1/vision/traffic-signs',
-      '/api/v1/vision/face-expression',
-      '/api/v1/vision/obstacles',
-    ];
-    for (const route of routes) {
-      const darkRes = await request(app.getHttpServer())
-        .post(route)
-        .send({ imageBase64: 'dark' })
-        .expect(422);
-      expect(darkRes.body.errorCode).toBe(AppErrorCode.IMAGE_TOO_DARK);
-
-      const blurryRes = await request(app.getHttpServer())
-        .post(route)
-        .send({ imageBase64: 'blurry' })
-        .expect(422);
-      expect(blurryRes.body.errorCode).toBe(AppErrorCode.IMAGE_BLURRY);
-    }
-  });
-
-  it('SAFE-DARK-01: unreachable trigger words still fail closed (no fabricated output) over real HTTP', async () => {
-    const routes = [
-      '/api/v1/ocr/read',
-      '/api/v1/vision/color',
-      '/api/v1/vision/traffic-signs',
-      '/api/v1/vision/face-expression',
-      '/api/v1/vision/obstacles',
-    ];
-    for (const route of routes) {
-      const darkRes = await request(app.getHttpServer())
-        .post(route)
-        .send({ imageBase64: 'dark' });
-      expect(darkRes.status).toBe(422);
-      expect(darkRes.body.success).toBe(false);
-      expect(darkRes.body.errorCode).toBe(AppErrorCode.UNSUPPORTED_IMAGE_FORMAT);
-      expect(darkRes.body.data).toBeUndefined();
-
-      const blurryRes = await request(app.getHttpServer())
-        .post(route)
-        .send({ imageBase64: 'blurry' });
-      expect(blurryRes.status).toBe(400);
-      expect(blurryRes.body.success).toBe(false);
-      expect(blurryRes.body.errorCode).toBe(AppErrorCode.VALIDATION_FAILED);
-      expect(blurryRes.body.data).toBeUndefined();
+  it('SAFE-DARK-01: vision demo routes reject non-image inputs without returning fabricated results', async () => {
+    for (const route of ['color', 'traffic-signs', 'face-expression', 'obstacles']) {
+      await expectRejectedImages('/api/v1/vision/' + route);
     }
   });
 

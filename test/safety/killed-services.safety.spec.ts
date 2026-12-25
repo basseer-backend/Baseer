@@ -354,37 +354,38 @@ describe('Safety: Killed and Failing Services', { timeout: 30000 }, () => {
     expect(currOnRes.body.errorCode).toBe(AppErrorCode.SERVICE_UNAVAILABLE);
   });
 
-  // BUG: In AiOrchestrator.route (currency_recognition), provider availability is checked BEFORE cloudAiConsent.
-  // Expected: when provider is null and cloudAiConsent is false, return 403 ERR_CONSENT_REQUIRED (matching scene_description).
-  // Actual: returns 503 ERR_SERVICE_UNAVAILABLE.
-  it.skip('SAFE-SVC-04: unconfigured currency provider enforces 403 ERR_CONSENT_REQUIRED before 503', async () => {
+  it('SAFE-SVC-04: unconfigured currency provider enforces 403 ERR_CONSENT_REQUIRED before 503', async () => {
     findByUserId.mockResolvedValue({ cloudAiConsent: false });
     const res = await postAuth(unconfiguredApp, '/api/v1/vision/currency', { imageBase64: validImage }).expect(403);
     expect(res.body.errorCode).toBe(AppErrorCode.CONSENT_REQUIRED);
   });
 
-  it('SAFE-SVC-05: unreadable consent store fails closed on describe (503) and currency (no provider call, no leak)', async () => {
-    findByUserId.mockRejectedValue(new Error(secretTokenMarker));
-    const descRes = await postAuth(app, '/api/v1/vision/describe', { imageBase64: validImage }).expect(503);
-    expect(descRes.body.errorCode).toBe(AppErrorCode.SERVICE_UNAVAILABLE);
-    expect(sceneCalls).toBe(0);
-    assertNoLeaks(descRes.text);
+  it('SAFE-SVC-05: unreadable consent store returns a safe 503 on describe and currency without a provider call', async () => {
+    const logger = vi.spyOn(Logger.prototype, 'error');
+    try {
+      findByUserId.mockRejectedValue(new Error(secretTokenMarker));
+      const descRes = await postAuth(app, '/api/v1/vision/describe', { imageBase64: validImage }).expect(503);
+      expect(descRes.body.errorCode).toBe(AppErrorCode.SERVICE_UNAVAILABLE);
+      expect(sceneCalls).toBe(0);
+      assertNoLeaks(descRes.text);
 
-    const currRes = await postAuth(app, '/api/v1/vision/currency', { imageBase64: validImage });
-    expect(currRes.status).toBeGreaterThanOrEqual(500);
-    expect(currRes.body.success).toBe(false);
-    expect(currRes.body.data).toBeUndefined();
-    expect(currencyCalls).toBe(0);
-    assertNoLeaks(currRes.text);
+      const currRes = await postAuth(app, '/api/v1/vision/currency', { imageBase64: validImage }).expect(503);
+      expect(currRes.body.errorCode).toBe(AppErrorCode.SERVICE_UNAVAILABLE);
+      expect(currRes.body.success).toBe(false);
+      expect(currRes.body.data).toBeUndefined();
+      expect(currencyCalls).toBe(0);
+      assertNoLeaks(currRes.text);
+      assertNoLeaks(JSON.stringify(logger.mock.calls));
+    } finally {
+      logger.mockRestore();
+    }
   });
 
-  // BUG: CurrencyController does not catch errors from users.findOne or preferences.findByUserId.
-  // Expected: 503 ERR_SERVICE_UNAVAILABLE (consistent with SceneController).
-  // Actual: unhandled rejection reaches HttpExceptionFilter and returns 500 ERR_INTERNAL_SERVER_ERROR.
-  it.skip('SAFE-SVC-05: unreadable consent store on currency returns 503 ERR_SERVICE_UNAVAILABLE like describe', async () => {
-    findByUserId.mockRejectedValue(new Error('db unavailable'));
+  it('SAFE-SVC-05: currency user lookup failure returns a safe 503 without calling the provider', async () => {
+    findUserOne.mockRejectedValueOnce(new Error(secretTokenMarker));
     const res = await postAuth(app, '/api/v1/vision/currency', { imageBase64: validImage }).expect(503);
     expect(res.body.errorCode).toBe(AppErrorCode.SERVICE_UNAVAILABLE);
+    assertNoLeaks(res.text);
     expect(currencyCalls).toBe(0);
   });
 

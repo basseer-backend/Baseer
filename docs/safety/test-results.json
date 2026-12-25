@@ -1,31 +1,25 @@
 {
-  "date": "2026-12-21T23:40:30.679Z",
-  "commit": "4ffc46c",
+  "date": "2026-12-25T18:33:40.991Z",
+  "commit": "d06ecbf",
   "totals": {
-    "total": 31,
-    "pass": 18,
+    "total": 30,
+    "pass": 21,
     "fail": 0,
     "pending": 9,
-    "bug": 4,
+    "bug": 0,
     "skipped": 0
   },
   "results": [
     {
       "id": "SAFE-DARK-01",
-      "scenario": "OCR trigger words (\"dark\", \"blurry\", \"notext\") return their documented 422 error codes over real HTTP",
-      "status": "BUG",
-      "testFile": "test/safety/dark-and-unusable-images.safety.spec.ts"
-    },
-    {
-      "id": "SAFE-DARK-01",
-      "scenario": "unreachable trigger words still fail closed (no fabricated output) over real HTTP",
+      "scenario": "OCR rejects non-image inputs without returning fabricated text",
       "status": "PASS",
       "testFile": "test/safety/dark-and-unusable-images.safety.spec.ts"
     },
     {
       "id": "SAFE-DARK-01",
-      "scenario": "Vision stub trigger words (\"dark\", \"blurry\") return their documented 422 error codes over real HTTP",
-      "status": "BUG",
+      "scenario": "vision demo routes reject non-image inputs without returning fabricated results",
+      "status": "PASS",
       "testFile": "test/safety/dark-and-unusable-images.safety.spec.ts"
     },
     {
@@ -133,7 +127,7 @@
     {
       "id": "SAFE-SVC-04",
       "scenario": "unconfigured currency provider enforces 403 ERR_CONSENT_REQUIRED before 503",
-      "status": "BUG",
+      "status": "PASS",
       "testFile": "test/safety/killed-services.safety.spec.ts"
     },
     {
@@ -144,14 +138,14 @@
     },
     {
       "id": "SAFE-SVC-05",
-      "scenario": "unreadable consent store fails closed on describe (503) and currency (no provider call, no leak)",
+      "scenario": "currency user lookup failure returns a safe 503 without calling the provider",
       "status": "PASS",
       "testFile": "test/safety/killed-services.safety.spec.ts"
     },
     {
       "id": "SAFE-SVC-05",
-      "scenario": "unreadable consent store on currency returns 503 ERR_SERVICE_UNAVAILABLE like describe",
-      "status": "BUG",
+      "scenario": "unreadable consent store returns a safe 503 on describe and currency without a provider call",
+      "status": "PASS",
       "testFile": "test/safety/killed-services.safety.spec.ts"
     },
     {

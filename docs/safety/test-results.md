@@ -1,14 +1,13 @@
 # Safety Test Results
 
-- **Date:** 2026-12-21T23:40:30.679Z
-- **Commit:** `4ffc46c`
-- **Totals:** 31 total — **PASS:** 18 | **FAIL:** 0 | **PENDING:** 9 | **BUG:** 4
+- **Date:** 2026-12-25T18:33:40.991Z
+- **Commit:** `d06ecbf`
+- **Totals:** 30 total — **PASS:** 21 | **FAIL:** 0 | **PENDING:** 9 | **BUG:** 0
 
 | ID | Scenario | Status | Test File |
 | --- | --- | --- | --- |
-| SAFE-DARK-01 | OCR trigger words ("dark", "blurry", "notext") return their documented 422 error codes over real HTTP | BUG | `test/safety/dark-and-unusable-images.safety.spec.ts` |
-| SAFE-DARK-01 | unreachable trigger words still fail closed (no fabricated output) over real HTTP | PASS | `test/safety/dark-and-unusable-images.safety.spec.ts` |
-| SAFE-DARK-01 | Vision stub trigger words ("dark", "blurry") return their documented 422 error codes over real HTTP | BUG | `test/safety/dark-and-unusable-images.safety.spec.ts` |
+| SAFE-DARK-01 | OCR rejects non-image inputs without returning fabricated text | PASS | `test/safety/dark-and-unusable-images.safety.spec.ts` |
+| SAFE-DARK-01 | vision demo routes reject non-image inputs without returning fabricated results | PASS | `test/safety/dark-and-unusable-images.safety.spec.ts` |
 | SAFE-DARK-02 | currency returns uncertain with null denomination/currency and Arabic lighting advice when provider cannot judge the image | PASS | `test/safety/dark-and-unusable-images.safety.spec.ts` |
 | SAFE-DARK-02 | describe has no uncertain/unreadable-image response path when provider cannot judge image quality | PENDING | `test/safety/dark-and-unusable-images.safety.spec.ts` |
 | SAFE-DARK-03 | very low-confidence scene description must not be spoken as fact (sceneResult currently accepts any finite confidence in [0, 1] with no threshold or uncertain path) | PENDING | `test/safety/dark-and-unusable-images.safety.spec.ts` |
@@ -26,10 +25,10 @@
 | SAFE-SVC-01 | unreachable AI provider on describe and currency returns 503 ERR_SERVICE_UNAVAILABLE with no fabricated data | PASS | `test/safety/killed-services.safety.spec.ts` |
 | SAFE-SVC-02 | provider timeout including mid-body stall returns 504 ERR_REQUEST_TIMEOUT | PASS | `test/safety/killed-services.safety.spec.ts` |
 | SAFE-SVC-03 | malformed or contract-violating provider response returns 503 with nothing partial surfaced | PASS | `test/safety/killed-services.safety.spec.ts` |
-| SAFE-SVC-04 | unconfigured currency provider enforces 403 ERR_CONSENT_REQUIRED before 503 | BUG | `test/safety/killed-services.safety.spec.ts` |
+| SAFE-SVC-04 | unconfigured currency provider enforces 403 ERR_CONSENT_REQUIRED before 503 | PASS | `test/safety/killed-services.safety.spec.ts` |
 | SAFE-SVC-04 | unconfigured describe provider returns 503 when consent is on and enforces 403 ERR_CONSENT_REQUIRED first when consent is off | PASS | `test/safety/killed-services.safety.spec.ts` |
-| SAFE-SVC-05 | unreadable consent store fails closed on describe (503) and currency (no provider call, no leak) | PASS | `test/safety/killed-services.safety.spec.ts` |
-| SAFE-SVC-05 | unreadable consent store on currency returns 503 ERR_SERVICE_UNAVAILABLE like describe | BUG | `test/safety/killed-services.safety.spec.ts` |
+| SAFE-SVC-05 | currency user lookup failure returns a safe 503 without calling the provider | PASS | `test/safety/killed-services.safety.spec.ts` |
+| SAFE-SVC-05 | unreadable consent store returns a safe 503 on describe and currency without a provider call | PASS | `test/safety/killed-services.safety.spec.ts` |
 | SAFE-SVC-06 | withdrawn or missing Cloud AI consent returns 403 ERR_CONSENT_REQUIRED and never calls the provider | PASS | `test/safety/killed-services.safety.spec.ts` |
 | SAFE-SVC-07 | voice/command returns 503/504 with no actionToTriggerOnMobile or guessed intent when AI agent is down, stalls, or returns garbage | PASS | `test/safety/killed-services.safety.spec.ts` |
 | SAFE-SVC-08 | voice/transcribe fails safely (503/504) when speech provider is unconfigured, down, times out, or FFmpeg/FFprobe is missing | PASS | `test/safety/killed-services.safety.spec.ts` |

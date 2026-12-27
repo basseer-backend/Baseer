@@ -176,3 +176,9 @@ outcome. A supported candidate is accepted at or above that adapter's approved
 minimum. Missing or malformed candidate fields are service errors. Tests use a
 loopback HTTP fixture and a test-only minimum of 0.90. No prediction, condition,
 denomination or score is invented for an uncertain result.
+
+---
+
+## 📊 Metrics
+
+Privacy-safe aggregate HTTP and AI counters are collected in memory and flushed hourly to Redis (`baseer:metrics:v1:<YYYYMMDDHH>`), exposed via the hidden `GET /api/v1/internal/metrics` endpoint when `METRICS_API_KEY` is configured. See [docs/metrics.md](docs/metrics.md) for what is (and is never) counted, environment variables, PowerShell snapshot capture, and `npm run metrics:compare -- before.json after.json`.

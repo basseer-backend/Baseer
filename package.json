@@ -10,6 +10,7 @@
     "contracts:build": "npm run build && node scripts/generate-contracts.js",
     "contracts:validate": "npm run build && node scripts/validate-contracts.js",
     "contracts:test": "vitest run test/contracts.spec.ts",
+    "metrics:compare": "node scripts/metrics-compare.js",
     "deploy": "nest deploy",
     "format": "prettier --write \"src/**/*.ts\" \"test/**/*.ts\"",
     "start": "nest start",

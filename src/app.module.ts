@@ -11,6 +11,7 @@ import { AuthModule } from './modules/auth/auth.module';
 import { DeletionModule } from './modules/deletion/deletion.module';
 import { DiagnosticsModule } from './modules/diagnostics/diagnostics.module';
 import { LocationsModule } from './modules/locations/locations.module';
+import { MetricsModule } from './modules/metrics/metrics.module';
 import { NavigationModule } from './modules/navigation/navigation.module';
 import { OcrModule } from './modules/ocr/ocr.module';
 import { PreferencesModule } from './modules/preferences/preferences.module';
@@ -26,6 +27,7 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
     ConfigModule.forRoot({ isGlobal: true }),
     DatabaseModule,
     RedisModule,
+    MetricsModule,
     BullModule.forRootAsync({
       inject: [ConfigService],
       useFactory: (configService: ConfigService) => {

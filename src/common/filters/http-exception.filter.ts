@@ -119,6 +119,7 @@ export class HttpExceptionFilter implements ExceptionFilter {
       timestamp: new Date().toISOString(),
     };
 
+    if (response?.locals) response.locals.errorCode = errorCode;
     response.status(status).json(errorResponse);
   }
 

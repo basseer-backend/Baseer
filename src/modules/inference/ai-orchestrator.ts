@@ -1,6 +1,8 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { Inject, Injectable, Optional } from '@nestjs/common';
+import { performance } from 'node:perf_hooks';
 import { AppErrorCode } from '../../common/constants/error-codes';
 import { AppException } from '../../common/exceptions/app.exception';
+import { MetricsService } from '../metrics/metrics.service';
 import { OcrService } from '../ocr/ocr.service';
 import { TaskModelRunsService, failureCode } from '../tasks/services/task-model-runs.service';
 import type { IAiVoiceAgentClient } from '../voice/clients/ai-agent.interface';
@@ -23,6 +25,7 @@ export class AiOrchestrator implements IAiVoiceAgentClient {
     private readonly runs: TaskModelRunsService,
     @Inject(CURRENCY_PROVIDER) private readonly currency: CurrencyProvider | null = null,
     @Inject(SCENE_PROVIDER) private readonly scene: SceneProvider | null = null,
+    @Optional() private readonly metrics?: MetricsService,
   ) {}
 
   get runsLocally() { return this.voice.runsLocally === true; }
@@ -88,6 +91,7 @@ export class AiOrchestrator implements IAiVoiceAgentClient {
   infer<K extends keyof Capabilities>(request: Extract<InferenceRequest, { capability: K }>,
     attempt?: TaskAttempt): Promise<InferenceResult<Capabilities[K]['output']>>;
   async infer(request: InferenceRequest, attempt?: TaskAttempt): Promise<InferenceResult<Output>> {
+    const startedAt = this.metrics ? performance.now() : 0;
     let adapterError: InferenceError | undefined;
     try {
       const adapter = this.route(request);
@@ -103,11 +107,41 @@ export class AiOrchestrator implements IAiVoiceAgentClient {
       const { result, runId } = attempt
         ? await this.runs.invoke(attempt.taskId, { modelKey: adapter.identifier, attemptId: attempt.attemptId }, invoke)
         : { result: await invoke(), runId: null };
+      if (this.metrics) {
+        try {
+          const outcome =
+            request.capability === 'currency_recognition' &&
+            (result as { status?: unknown } | null)?.status === 'uncertain'
+              ? 'uncertain'
+              : 'ok';
+          this.metrics.recordAi({
+            capability: request.capability,
+            outcome,
+            durationMs: performance.now() - startedAt,
+          });
+        } catch {
+          // Metrics must never affect inference results.
+        }
+      }
       return { ok: true, result, runId, model: { identifier: adapter.identifier, version: null, versionSource: null } };
     } catch (error) {
       const fault = adapterError ?? error;
       const code = failureCode(fault);
-      return { ok: false, code, reason: fault instanceof InferenceError ? fault.reason : 'execution',
+      const reason = fault instanceof InferenceError ? fault.reason : 'execution';
+      if (this.metrics) {
+        try {
+          this.metrics.recordAi({
+            capability: request.capability,
+            outcome: 'error',
+            reason,
+            code,
+            durationMs: performance.now() - startedAt,
+          });
+        } catch {
+          // Metrics must never affect inference errors.
+        }
+      }
+      return { ok: false, code, reason,
         retryable: fault instanceof InferenceError ? fault.retryable : this.ocr.isRetryableError(fault) };
     }
   }

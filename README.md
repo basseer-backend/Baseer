@@ -189,3 +189,9 @@ npm run safety:report  # run test/safety and write docs/safety/test-results.{md,
 ```
 
 See [docs/safety/safety-test-plan.md](docs/safety/safety-test-plan.md) for the risk matrix and known gaps, [docs/safety/manual-test-log.md](docs/safety/manual-test-log.md) for device/infrastructure drills, and [docs/safety/test-results.md](docs/safety/test-results.md) for the latest baseline results.
+
+---
+
+## 📊 Metrics
+
+Privacy-safe aggregate HTTP and AI counters are collected in memory and flushed hourly to Redis (`baseer:metrics:v1:<YYYYMMDDHH>`), exposed via the hidden `GET /api/v1/internal/metrics` endpoint when `METRICS_API_KEY` is configured. See [docs/metrics.md](docs/metrics.md) for what is (and is never) counted, environment variables, PowerShell snapshot capture, and `npm run metrics:compare -- before.json after.json`.

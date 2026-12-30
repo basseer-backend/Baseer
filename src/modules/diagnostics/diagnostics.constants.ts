@@ -1,0 +1,3 @@
+export const MAX_DIAGNOSTIC_REPORT_BYTES = 1024 * 1024; // 1 MB
+export const DIAGNOSTIC_REPORT_RETENTION_DAYS = 14;
+export const DEFAULT_DIAGNOSTICS_STORAGE_DIR = 'storage/diagnostics';

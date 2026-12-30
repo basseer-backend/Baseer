@@ -34,6 +34,39 @@
         ]
       }
     },
+    "/api/v1/health/ai": {
+      "get": {
+        "operationId": "AppController_getAiHealth",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Successful operation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/SuccessResponseDto"
+                    },
+                    {
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/AiHealthCheckDto"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "summary": "Verify connectivity to the Python AI inference service",
+        "tags": [
+          "System & Health"
+        ]
+      }
+    },
     "/api/v1/auth/guest": {
       "post": {
         "description": "Creates a user and issues scoped guest access & refresh tokens with session persistence for assistive access.",
@@ -1634,6 +1667,212 @@
         ]
       }
     },
+    "/api/v1/diagnostics/reports": {
+      "post": {
+        "description": "Stores a diagnostic payload after verifying stored diagnostics consent, generates a storage object key, and persists metadata with a 14-day retention window.",
+        "operationId": "DiagnosticsController_createReport",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateDiagnosticReportDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Resource successfully created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/SuccessResponseDto"
+                    },
+                    {
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/DiagnosticReportResponseDto"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error responses for HTTP 400",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                },
+                "examples": {
+                  "ERR_VALIDATION_FAILED": {
+                    "summary": "ERR_VALIDATION_FAILED",
+                    "value": {
+                      "success": false,
+                      "statusCode": 400,
+                      "errorCode": "ERR_VALIDATION_FAILED",
+                      "message": "بيانات الطلب غير صالحة",
+                      "details": [
+                        "field must be a string"
+                      ],
+                      "timestamp": "2026-11-06T14:30:00.000Z"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error responses for HTTP 401",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                },
+                "examples": {
+                  "ERR_UNAUTHORIZED": {
+                    "summary": "ERR_UNAUTHORIZED",
+                    "value": {
+                      "success": false,
+                      "statusCode": 401,
+                      "errorCode": "ERR_UNAUTHORIZED",
+                      "message": "يرجى تسجيل الدخول أولاً",
+                      "timestamp": "2026-11-06T14:30:00.000Z"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error responses for HTTP 403",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                },
+                "examples": {
+                  "ERR_CONSENT_REQUIRED": {
+                    "summary": "ERR_CONSENT_REQUIRED",
+                    "value": {
+                      "success": false,
+                      "statusCode": 403,
+                      "errorCode": "ERR_CONSENT_REQUIRED",
+                      "message": "يلزم الموافقة على استخدام خدمات الذكاء الاصطناعي السحابية لاستخدام هذه الميزة",
+                      "timestamp": "2026-11-06T14:30:00.000Z"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Error responses for HTTP 413",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                },
+                "examples": {
+                  "ERR_FILE_TOO_LARGE": {
+                    "summary": "ERR_FILE_TOO_LARGE",
+                    "value": {
+                      "success": false,
+                      "statusCode": 413,
+                      "errorCode": "ERR_FILE_TOO_LARGE",
+                      "message": "حجم الصورة كبير جداً وتجاوز الحد الأقصى",
+                      "timestamp": "2026-11-06T14:30:00.000Z"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Error responses for HTTP 429",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                },
+                "examples": {
+                  "ERR_TOO_MANY_REQUESTS": {
+                    "summary": "ERR_TOO_MANY_REQUESTS",
+                    "value": {
+                      "success": false,
+                      "statusCode": 429,
+                      "errorCode": "ERR_TOO_MANY_REQUESTS",
+                      "message": "طلبات كثيرة جداً، يرجى الانتظار قليلاً",
+                      "timestamp": "2026-11-06T14:30:00.000Z"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error responses for HTTP 500",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                },
+                "examples": {
+                  "ERR_INTERNAL_SERVER_ERROR": {
+                    "summary": "ERR_INTERNAL_SERVER_ERROR",
+                    "value": {
+                      "success": false,
+                      "statusCode": 500,
+                      "errorCode": "ERR_INTERNAL_SERVER_ERROR",
+                      "message": "حدث خطأ غير متوقع في الخادم",
+                      "timestamp": "2026-11-06T14:30:00.000Z"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Error responses for HTTP 503",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                },
+                "examples": {
+                  "ERR_SERVICE_UNAVAILABLE": {
+                    "summary": "ERR_SERVICE_UNAVAILABLE",
+                    "value": {
+                      "success": false,
+                      "statusCode": 503,
+                      "errorCode": "ERR_SERVICE_UNAVAILABLE",
+                      "message": "الخدمة غير متوفرة حالياً، حاول لاحقاً",
+                      "timestamp": "2026-11-06T14:30:00.000Z"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "JWT": []
+          }
+        ],
+        "summary": "Submit a privacy-safe diagnostic report",
+        "tags": [
+          "Diagnostics"
+        ]
+      }
+    },
     "/api/v1/navigation/destinations": {
       "get": {
         "operationId": "NavigationController_getDestinations",
@@ -1851,7 +2090,26 @@
       "post": {
         "description": "Extracts text from Base64 image payload. When async=true is specified, enqueues an asynchronous OCR job via BullMQ and returns HTTP 202 Accepted with a task tracking payload. Otherwise processes synchronously and returns HTTP 200 OK. Requests must contain valid image data.",
         "operationId": "OcrController_readDocument",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "X-Client-Task-Id",
+            "required": false,
+            "in": "header",
+            "description": "Optional client-provided UUID for task idempotency when async=true.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "async",
+            "required": false,
+            "in": "query",
+            "description": "When true, processes the document asynchronously and returns HTTP 202 with task status.",
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
         "requestBody": {
           "required": true,
           "content": {
@@ -1876,6 +2134,27 @@
                       "properties": {
                         "data": {
                           "$ref": "#/components/schemas/OcrResultDto"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "202": {
+            "description": "Asynchronous task accepted for processing",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/SuccessResponseDto"
+                    },
+                    {
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/TaskResponseDto"
                         }
                       }
                     }
@@ -2037,6 +2316,28 @@
               }
             }
           },
+          "503": {
+            "description": "Error responses for HTTP 503",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                },
+                "examples": {
+                  "ERR_SERVICE_UNAVAILABLE": {
+                    "summary": "ERR_SERVICE_UNAVAILABLE",
+                    "value": {
+                      "success": false,
+                      "statusCode": 503,
+                      "errorCode": "ERR_SERVICE_UNAVAILABLE",
+                      "message": "الخدمة غير متوفرة حالياً، حاول لاحقاً",
+                      "timestamp": "2026-11-06T14:30:00.000Z"
+                    }
+                  }
+                }
+              }
+            }
+          },
           "504": {
             "description": "Error responses for HTTP 504",
             "content": {
@@ -2165,6 +2466,28 @@
               }
             }
           },
+          "403": {
+            "description": "Error responses for HTTP 403",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                },
+                "examples": {
+                  "ERR_CONSENT_REQUIRED": {
+                    "summary": "ERR_CONSENT_REQUIRED",
+                    "value": {
+                      "success": false,
+                      "statusCode": 403,
+                      "errorCode": "ERR_CONSENT_REQUIRED",
+                      "message": "يلزم الموافقة على استخدام خدمات الذكاء الاصطناعي السحابية لاستخدام هذه الميزة",
+                      "timestamp": "2026-11-06T14:30:00.000Z"
+                    }
+                  }
+                }
+              }
+            }
+          },
           "422": {
             "description": "Error responses for HTTP 422",
             "content": {
@@ -2190,6 +2513,28 @@
                       "statusCode": 422,
                       "errorCode": "ERR_LOW_CONFIDENCE",
                       "message": "لم أتمكن من التأكد من النتيجة، يرجى المحاولة مرة أخرى بشكل أوضح",
+                      "timestamp": "2026-11-06T14:30:00.000Z"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Error responses for HTTP 429",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                },
+                "examples": {
+                  "ERR_TOO_MANY_REQUESTS": {
+                    "summary": "ERR_TOO_MANY_REQUESTS",
+                    "value": {
+                      "success": false,
+                      "statusCode": 429,
+                      "errorCode": "ERR_TOO_MANY_REQUESTS",
+                      "message": "طلبات كثيرة جداً، يرجى الانتظار قليلاً",
                       "timestamp": "2026-11-06T14:30:00.000Z"
                     }
                   }
@@ -2465,6 +2810,28 @@
               }
             }
           },
+          "429": {
+            "description": "Error responses for HTTP 429",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                },
+                "examples": {
+                  "ERR_TOO_MANY_REQUESTS": {
+                    "summary": "ERR_TOO_MANY_REQUESTS",
+                    "value": {
+                      "success": false,
+                      "statusCode": 429,
+                      "errorCode": "ERR_TOO_MANY_REQUESTS",
+                      "message": "طلبات كثيرة جداً، يرجى الانتظار قليلاً",
+                      "timestamp": "2026-11-06T14:30:00.000Z"
+                    }
+                  }
+                }
+              }
+            }
+          },
           "500": {
             "description": "Error responses for HTTP 500",
             "content": {
@@ -2540,462 +2907,6 @@
         "summary": "Transcribe speech audio file to text",
         "tags": [
           "Voice Assistant"
-        ]
-      }
-    },
-    "/api/v1/vision/describe": {
-      "post": {
-        "description": "Returns Arabic narration after checking stored Cloud AI consent. Requires a configured scene provider.",
-        "operationId": "VisionController_describeScene",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/ImageInputDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Successful operation",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "allOf": [
-                    {
-                      "$ref": "#/components/schemas/SuccessResponseDto"
-                    },
-                    {
-                      "properties": {
-                        "data": {
-                          "$ref": "#/components/schemas/SceneDescriptionDto"
-                        }
-                      }
-                    }
-                  ]
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Error responses for HTTP 400",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponseDto"
-                },
-                "examples": {
-                  "ERR_VALIDATION_FAILED": {
-                    "summary": "ERR_VALIDATION_FAILED",
-                    "value": {
-                      "success": false,
-                      "statusCode": 400,
-                      "errorCode": "ERR_VALIDATION_FAILED",
-                      "message": "بيانات الطلب غير صالحة",
-                      "details": [
-                        "field must be a string"
-                      ],
-                      "timestamp": "2026-11-06T14:30:00.000Z"
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Error responses for HTTP 401",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponseDto"
-                },
-                "examples": {
-                  "ERR_UNAUTHORIZED": {
-                    "summary": "ERR_UNAUTHORIZED",
-                    "value": {
-                      "success": false,
-                      "statusCode": 401,
-                      "errorCode": "ERR_UNAUTHORIZED",
-                      "message": "يرجى تسجيل الدخول أولاً",
-                      "timestamp": "2026-11-06T14:30:00.000Z"
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Error responses for HTTP 403",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponseDto"
-                },
-                "examples": {
-                  "ERR_CONSENT_REQUIRED": {
-                    "summary": "ERR_CONSENT_REQUIRED",
-                    "value": {
-                      "success": false,
-                      "statusCode": 403,
-                      "errorCode": "ERR_CONSENT_REQUIRED",
-                      "message": "يلزم الموافقة على استخدام خدمات الذكاء الاصطناعي السحابية لاستخدام هذه الميزة",
-                      "timestamp": "2026-11-06T14:30:00.000Z"
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "413": {
-            "description": "Error responses for HTTP 413",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponseDto"
-                },
-                "examples": {
-                  "ERR_FILE_TOO_LARGE": {
-                    "summary": "ERR_FILE_TOO_LARGE",
-                    "value": {
-                      "success": false,
-                      "statusCode": 413,
-                      "errorCode": "ERR_FILE_TOO_LARGE",
-                      "message": "حجم الصورة كبير جداً وتجاوز الحد الأقصى",
-                      "timestamp": "2026-11-06T14:30:00.000Z"
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Error responses for HTTP 422",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponseDto"
-                },
-                "examples": {
-                  "ERR_UNSUPPORTED_IMAGE_FORMAT": {
-                    "summary": "ERR_UNSUPPORTED_IMAGE_FORMAT",
-                    "value": {
-                      "success": false,
-                      "statusCode": 422,
-                      "errorCode": "ERR_UNSUPPORTED_IMAGE_FORMAT",
-                      "message": "صيغة الصورة غير مدعومة، يرجى إرسال صورة JPEG أو PNG",
-                      "timestamp": "2026-11-06T14:30:00.000Z"
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "500": {
-            "description": "Error responses for HTTP 500",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponseDto"
-                },
-                "examples": {
-                  "ERR_INTERNAL_SERVER_ERROR": {
-                    "summary": "ERR_INTERNAL_SERVER_ERROR",
-                    "value": {
-                      "success": false,
-                      "statusCode": 500,
-                      "errorCode": "ERR_INTERNAL_SERVER_ERROR",
-                      "message": "حدث خطأ غير متوقع في الخادم",
-                      "timestamp": "2026-11-06T14:30:00.000Z"
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "503": {
-            "description": "Error responses for HTTP 503",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponseDto"
-                },
-                "examples": {
-                  "ERR_SERVICE_UNAVAILABLE": {
-                    "summary": "ERR_SERVICE_UNAVAILABLE",
-                    "value": {
-                      "success": false,
-                      "statusCode": 503,
-                      "errorCode": "ERR_SERVICE_UNAVAILABLE",
-                      "message": "الخدمة غير متوفرة حالياً، حاول لاحقاً",
-                      "timestamp": "2026-11-06T14:30:00.000Z"
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "504": {
-            "description": "Error responses for HTTP 504",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponseDto"
-                },
-                "examples": {
-                  "ERR_REQUEST_TIMEOUT": {
-                    "summary": "ERR_REQUEST_TIMEOUT",
-                    "value": {
-                      "success": false,
-                      "statusCode": 504,
-                      "errorCode": "ERR_REQUEST_TIMEOUT",
-                      "message": "استغرق الطلب وقتاً أطول من المعتاد، يرجى المحاولة مرة أخرى",
-                      "timestamp": "2026-11-06T14:30:00.000Z"
-                    }
-                  }
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "JWT": []
-          }
-        ],
-        "summary": "Describe objects and general scene in front of user",
-        "tags": [
-          "Computer Vision"
-        ]
-      }
-    },
-    "/api/v1/vision/currency": {
-      "post": {
-        "description": "Returns recognized or uncertain. Both include a localized authenticity disclaimer.",
-        "operationId": "VisionController_recognizeCurrency",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/ImageInputDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Successful operation",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "allOf": [
-                    {
-                      "$ref": "#/components/schemas/SuccessResponseDto"
-                    },
-                    {
-                      "properties": {
-                        "data": {
-                          "$ref": "#/components/schemas/CurrencyResultDto"
-                        }
-                      }
-                    }
-                  ]
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Error responses for HTTP 400",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponseDto"
-                },
-                "examples": {
-                  "ERR_VALIDATION_FAILED": {
-                    "summary": "ERR_VALIDATION_FAILED",
-                    "value": {
-                      "success": false,
-                      "statusCode": 400,
-                      "errorCode": "ERR_VALIDATION_FAILED",
-                      "message": "بيانات الطلب غير صالحة",
-                      "details": [
-                        "field must be a string"
-                      ],
-                      "timestamp": "2026-11-06T14:30:00.000Z"
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Error responses for HTTP 401",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponseDto"
-                },
-                "examples": {
-                  "ERR_UNAUTHORIZED": {
-                    "summary": "ERR_UNAUTHORIZED",
-                    "value": {
-                      "success": false,
-                      "statusCode": 401,
-                      "errorCode": "ERR_UNAUTHORIZED",
-                      "message": "يرجى تسجيل الدخول أولاً",
-                      "timestamp": "2026-11-06T14:30:00.000Z"
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Error responses for HTTP 403",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponseDto"
-                },
-                "examples": {
-                  "ERR_CONSENT_REQUIRED": {
-                    "summary": "ERR_CONSENT_REQUIRED",
-                    "value": {
-                      "success": false,
-                      "statusCode": 403,
-                      "errorCode": "ERR_CONSENT_REQUIRED",
-                      "message": "يلزم الموافقة على استخدام خدمات الذكاء الاصطناعي السحابية لاستخدام هذه الميزة",
-                      "timestamp": "2026-11-06T14:30:00.000Z"
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "413": {
-            "description": "Error responses for HTTP 413",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponseDto"
-                },
-                "examples": {
-                  "ERR_FILE_TOO_LARGE": {
-                    "summary": "ERR_FILE_TOO_LARGE",
-                    "value": {
-                      "success": false,
-                      "statusCode": 413,
-                      "errorCode": "ERR_FILE_TOO_LARGE",
-                      "message": "حجم الصورة كبير جداً وتجاوز الحد الأقصى",
-                      "timestamp": "2026-11-06T14:30:00.000Z"
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Error responses for HTTP 422",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponseDto"
-                },
-                "examples": {
-                  "ERR_UNSUPPORTED_IMAGE_FORMAT": {
-                    "summary": "ERR_UNSUPPORTED_IMAGE_FORMAT",
-                    "value": {
-                      "success": false,
-                      "statusCode": 422,
-                      "errorCode": "ERR_UNSUPPORTED_IMAGE_FORMAT",
-                      "message": "صيغة الصورة غير مدعومة، يرجى إرسال صورة JPEG أو PNG",
-                      "timestamp": "2026-11-06T14:30:00.000Z"
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "500": {
-            "description": "Error responses for HTTP 500",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponseDto"
-                },
-                "examples": {
-                  "ERR_INTERNAL_SERVER_ERROR": {
-                    "summary": "ERR_INTERNAL_SERVER_ERROR",
-                    "value": {
-                      "success": false,
-                      "statusCode": 500,
-                      "errorCode": "ERR_INTERNAL_SERVER_ERROR",
-                      "message": "حدث خطأ غير متوقع في الخادم",
-                      "timestamp": "2026-11-06T14:30:00.000Z"
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "503": {
-            "description": "Error responses for HTTP 503",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponseDto"
-                },
-                "examples": {
-                  "ERR_SERVICE_UNAVAILABLE": {
-                    "summary": "ERR_SERVICE_UNAVAILABLE",
-                    "value": {
-                      "success": false,
-                      "statusCode": 503,
-                      "errorCode": "ERR_SERVICE_UNAVAILABLE",
-                      "message": "الخدمة غير متوفرة حالياً، حاول لاحقاً",
-                      "timestamp": "2026-11-06T14:30:00.000Z"
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "504": {
-            "description": "Error responses for HTTP 504",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponseDto"
-                },
-                "examples": {
-                  "ERR_REQUEST_TIMEOUT": {
-                    "summary": "ERR_REQUEST_TIMEOUT",
-                    "value": {
-                      "success": false,
-                      "statusCode": 504,
-                      "errorCode": "ERR_REQUEST_TIMEOUT",
-                      "message": "استغرق الطلب وقتاً أطول من المعتاد، يرجى المحاولة مرة أخرى",
-                      "timestamp": "2026-11-06T14:30:00.000Z"
-                    }
-                  }
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "JWT": []
-          }
-        ],
-        "summary": "Recognize Egyptian currency banknotes",
-        "tags": [
-          "Computer Vision"
         ]
       }
     },
@@ -3854,6 +3765,462 @@
           "Computer Vision"
         ]
       }
+    },
+    "/api/v1/vision/currency": {
+      "post": {
+        "description": "Returns recognized or uncertain. Both include a localized authenticity disclaimer.",
+        "operationId": "VisionController_recognizeCurrency",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ImageInputDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful operation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/SuccessResponseDto"
+                    },
+                    {
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/CurrencyResultDto"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error responses for HTTP 400",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                },
+                "examples": {
+                  "ERR_VALIDATION_FAILED": {
+                    "summary": "ERR_VALIDATION_FAILED",
+                    "value": {
+                      "success": false,
+                      "statusCode": 400,
+                      "errorCode": "ERR_VALIDATION_FAILED",
+                      "message": "بيانات الطلب غير صالحة",
+                      "details": [
+                        "field must be a string"
+                      ],
+                      "timestamp": "2026-11-06T14:30:00.000Z"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error responses for HTTP 401",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                },
+                "examples": {
+                  "ERR_UNAUTHORIZED": {
+                    "summary": "ERR_UNAUTHORIZED",
+                    "value": {
+                      "success": false,
+                      "statusCode": 401,
+                      "errorCode": "ERR_UNAUTHORIZED",
+                      "message": "يرجى تسجيل الدخول أولاً",
+                      "timestamp": "2026-11-06T14:30:00.000Z"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error responses for HTTP 403",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                },
+                "examples": {
+                  "ERR_CONSENT_REQUIRED": {
+                    "summary": "ERR_CONSENT_REQUIRED",
+                    "value": {
+                      "success": false,
+                      "statusCode": 403,
+                      "errorCode": "ERR_CONSENT_REQUIRED",
+                      "message": "يلزم الموافقة على استخدام خدمات الذكاء الاصطناعي السحابية لاستخدام هذه الميزة",
+                      "timestamp": "2026-11-06T14:30:00.000Z"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Error responses for HTTP 413",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                },
+                "examples": {
+                  "ERR_FILE_TOO_LARGE": {
+                    "summary": "ERR_FILE_TOO_LARGE",
+                    "value": {
+                      "success": false,
+                      "statusCode": 413,
+                      "errorCode": "ERR_FILE_TOO_LARGE",
+                      "message": "حجم الصورة كبير جداً وتجاوز الحد الأقصى",
+                      "timestamp": "2026-11-06T14:30:00.000Z"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Error responses for HTTP 422",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                },
+                "examples": {
+                  "ERR_UNSUPPORTED_IMAGE_FORMAT": {
+                    "summary": "ERR_UNSUPPORTED_IMAGE_FORMAT",
+                    "value": {
+                      "success": false,
+                      "statusCode": 422,
+                      "errorCode": "ERR_UNSUPPORTED_IMAGE_FORMAT",
+                      "message": "صيغة الصورة غير مدعومة، يرجى إرسال صورة JPEG أو PNG",
+                      "timestamp": "2026-11-06T14:30:00.000Z"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error responses for HTTP 500",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                },
+                "examples": {
+                  "ERR_INTERNAL_SERVER_ERROR": {
+                    "summary": "ERR_INTERNAL_SERVER_ERROR",
+                    "value": {
+                      "success": false,
+                      "statusCode": 500,
+                      "errorCode": "ERR_INTERNAL_SERVER_ERROR",
+                      "message": "حدث خطأ غير متوقع في الخادم",
+                      "timestamp": "2026-11-06T14:30:00.000Z"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Error responses for HTTP 503",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                },
+                "examples": {
+                  "ERR_SERVICE_UNAVAILABLE": {
+                    "summary": "ERR_SERVICE_UNAVAILABLE",
+                    "value": {
+                      "success": false,
+                      "statusCode": 503,
+                      "errorCode": "ERR_SERVICE_UNAVAILABLE",
+                      "message": "الخدمة غير متوفرة حالياً، حاول لاحقاً",
+                      "timestamp": "2026-11-06T14:30:00.000Z"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "504": {
+            "description": "Error responses for HTTP 504",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                },
+                "examples": {
+                  "ERR_REQUEST_TIMEOUT": {
+                    "summary": "ERR_REQUEST_TIMEOUT",
+                    "value": {
+                      "success": false,
+                      "statusCode": 504,
+                      "errorCode": "ERR_REQUEST_TIMEOUT",
+                      "message": "استغرق الطلب وقتاً أطول من المعتاد، يرجى المحاولة مرة أخرى",
+                      "timestamp": "2026-11-06T14:30:00.000Z"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "JWT": []
+          }
+        ],
+        "summary": "Recognize Egyptian currency banknotes",
+        "tags": [
+          "Computer Vision"
+        ]
+      }
+    },
+    "/api/v1/vision/describe": {
+      "post": {
+        "description": "Returns Arabic narration after checking stored Cloud AI consent. Requires a configured scene provider.",
+        "operationId": "VisionController_describeScene",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ImageInputDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful operation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/SuccessResponseDto"
+                    },
+                    {
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/SceneDescriptionDto"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error responses for HTTP 400",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                },
+                "examples": {
+                  "ERR_VALIDATION_FAILED": {
+                    "summary": "ERR_VALIDATION_FAILED",
+                    "value": {
+                      "success": false,
+                      "statusCode": 400,
+                      "errorCode": "ERR_VALIDATION_FAILED",
+                      "message": "بيانات الطلب غير صالحة",
+                      "details": [
+                        "field must be a string"
+                      ],
+                      "timestamp": "2026-11-06T14:30:00.000Z"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error responses for HTTP 401",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                },
+                "examples": {
+                  "ERR_UNAUTHORIZED": {
+                    "summary": "ERR_UNAUTHORIZED",
+                    "value": {
+                      "success": false,
+                      "statusCode": 401,
+                      "errorCode": "ERR_UNAUTHORIZED",
+                      "message": "يرجى تسجيل الدخول أولاً",
+                      "timestamp": "2026-11-06T14:30:00.000Z"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error responses for HTTP 403",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                },
+                "examples": {
+                  "ERR_CONSENT_REQUIRED": {
+                    "summary": "ERR_CONSENT_REQUIRED",
+                    "value": {
+                      "success": false,
+                      "statusCode": 403,
+                      "errorCode": "ERR_CONSENT_REQUIRED",
+                      "message": "يلزم الموافقة على استخدام خدمات الذكاء الاصطناعي السحابية لاستخدام هذه الميزة",
+                      "timestamp": "2026-11-06T14:30:00.000Z"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Error responses for HTTP 413",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                },
+                "examples": {
+                  "ERR_FILE_TOO_LARGE": {
+                    "summary": "ERR_FILE_TOO_LARGE",
+                    "value": {
+                      "success": false,
+                      "statusCode": 413,
+                      "errorCode": "ERR_FILE_TOO_LARGE",
+                      "message": "حجم الصورة كبير جداً وتجاوز الحد الأقصى",
+                      "timestamp": "2026-11-06T14:30:00.000Z"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Error responses for HTTP 422",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                },
+                "examples": {
+                  "ERR_UNSUPPORTED_IMAGE_FORMAT": {
+                    "summary": "ERR_UNSUPPORTED_IMAGE_FORMAT",
+                    "value": {
+                      "success": false,
+                      "statusCode": 422,
+                      "errorCode": "ERR_UNSUPPORTED_IMAGE_FORMAT",
+                      "message": "صيغة الصورة غير مدعومة، يرجى إرسال صورة JPEG أو PNG",
+                      "timestamp": "2026-11-06T14:30:00.000Z"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error responses for HTTP 500",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                },
+                "examples": {
+                  "ERR_INTERNAL_SERVER_ERROR": {
+                    "summary": "ERR_INTERNAL_SERVER_ERROR",
+                    "value": {
+                      "success": false,
+                      "statusCode": 500,
+                      "errorCode": "ERR_INTERNAL_SERVER_ERROR",
+                      "message": "حدث خطأ غير متوقع في الخادم",
+                      "timestamp": "2026-11-06T14:30:00.000Z"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Error responses for HTTP 503",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                },
+                "examples": {
+                  "ERR_SERVICE_UNAVAILABLE": {
+                    "summary": "ERR_SERVICE_UNAVAILABLE",
+                    "value": {
+                      "success": false,
+                      "statusCode": 503,
+                      "errorCode": "ERR_SERVICE_UNAVAILABLE",
+                      "message": "الخدمة غير متوفرة حالياً، حاول لاحقاً",
+                      "timestamp": "2026-11-06T14:30:00.000Z"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "504": {
+            "description": "Error responses for HTTP 504",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                },
+                "examples": {
+                  "ERR_REQUEST_TIMEOUT": {
+                    "summary": "ERR_REQUEST_TIMEOUT",
+                    "value": {
+                      "success": false,
+                      "statusCode": 504,
+                      "errorCode": "ERR_REQUEST_TIMEOUT",
+                      "message": "استغرق الطلب وقتاً أطول من المعتاد، يرجى المحاولة مرة أخرى",
+                      "timestamp": "2026-11-06T14:30:00.000Z"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "JWT": []
+          }
+        ],
+        "summary": "Describe objects and general scene in front of user",
+        "tags": [
+          "Computer Vision"
+        ]
+      }
     }
   },
   "info": {
@@ -3952,6 +4319,48 @@
         "required": [
           "status",
           "message"
+        ]
+      },
+      "AiHealthCheckDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "example": "ok",
+            "enum": [
+              "ok",
+              "unconfigured",
+              "unreachable"
+            ],
+            "description": "AI inference service connectivity status"
+          },
+          "urlConfigured": {
+            "type": "boolean",
+            "example": true,
+            "description": "Whether AI_SERVICE_URL or AI_HEALTH_URL is configured"
+          },
+          "service": {
+            "type": "string",
+            "example": "ai-inference"
+          },
+          "version": {
+            "type": "string",
+            "example": "0.1.0"
+          },
+          "features": {
+            "example": [
+              "ocr",
+              "scene_description"
+            ],
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "status",
+          "urlConfigured"
         ]
       },
       "ErrorResponseDto": {
@@ -4396,6 +4805,12 @@
             "example": null,
             "nullable": true
           },
+          "result": {
+            "type": "object",
+            "description": "Temporary task execution result when completed (available only in Redis within 2-hour TTL; never stored in persistent DB)",
+            "example": null,
+            "nullable": true
+          },
           "createdAt": {
             "format": "date-time",
             "type": "string",
@@ -4406,12 +4821,6 @@
             "format": "date-time",
             "type": "string",
             "description": "Timestamp when the task execution completed, failed, or was cancelled",
-            "example": null,
-            "nullable": true
-          },
-          "result": {
-            "type": "object",
-            "description": "Temporary task execution result when completed (available only in Redis within 2-hour TTL; never stored in persistent DB)",
             "example": null,
             "nullable": true
           }
@@ -4544,6 +4953,86 @@
           "acceptedAt",
           "completedAt",
           "failureCode"
+        ]
+      },
+      "DiagnosticReportResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Unique identifier of the stored diagnostic report.",
+            "example": "8f14e45f-ceea-467a-9a3f-1234567890ab"
+          },
+          "objectKey": {
+            "type": "string",
+            "description": "Generated storage object key for the diagnostic payload.",
+            "example": "diagnostics/2026/12/30/8f14e45f-ceea-467a-9a3f-1234567890ab.json"
+          },
+          "appVersion": {
+            "type": "string",
+            "description": "Client application version.",
+            "example": "1.4.2"
+          },
+          "sizeBytes": {
+            "type": "number",
+            "description": "Serialized payload size in bytes.",
+            "example": 512
+          },
+          "createdAt": {
+            "type": "string",
+            "description": "ISO 8601 timestamp when the report was stored.",
+            "example": "2026-12-30T19:30:00.000Z"
+          },
+          "expiresAt": {
+            "type": "string",
+            "description": "ISO 8601 timestamp when the report expires.",
+            "example": "2027-01-13T19:30:00.000Z"
+          }
+        },
+        "required": [
+          "id",
+          "objectKey",
+          "appVersion",
+          "sizeBytes",
+          "createdAt",
+          "expiresAt"
+        ]
+      },
+      "CreateDiagnosticReportDto": {
+        "type": "object",
+        "properties": {
+          "appVersion": {
+            "type": "string",
+            "description": "Client application version that generated the diagnostic report.",
+            "example": "1.4.2",
+            "maxLength": 32
+          },
+          "platform": {
+            "type": "string",
+            "description": "Optional client platform identifier (e.g. android, ios).",
+            "example": "android",
+            "maxLength": 32
+          },
+          "report": {
+            "type": "object",
+            "description": "Privacy-safe diagnostic payload (no raw images, audio, or PII).",
+            "additionalProperties": true,
+            "example": {
+              "deviceModel": "Pixel 7",
+              "osVersion": "Android 14",
+              "events": [
+                {
+                  "type": "inference_timeout",
+                  "capability": "ocr",
+                  "count": 1
+                }
+              ]
+            }
+          }
+        },
+        "required": [
+          "appVersion",
+          "report"
         ]
       },
       "DestinationDto": {
@@ -4775,103 +5264,29 @@
           "userSpeech"
         ]
       },
-      "SceneDescriptionDto": {
+      "VoiceTranscribeResultDto": {
         "type": "object",
         "properties": {
-          "description": {
+          "transcript": {
             "type": "string",
-            "example": "أمامك طاولة خشبية عليها زجاجة ماء ومفتاح، وعلى يمينك مقعد فارغ",
-            "description": "Natural Arabic scene narration for text-to-speech"
+            "example": "عايز أروح مكتب العميد",
+            "description": "Transcribed Arabic or English text from the audio input"
           },
-          "detectedObjects": {
-            "example": [
-              "table",
-              "bottle",
-              "key",
-              "chair"
-            ],
-            "description": "List of detected object labels",
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
+          "language": {
+            "type": "string",
+            "example": "ar-EG",
+            "description": "Detected or requested speech language locale"
           },
           "confidence": {
-            "type": "number",
-            "example": 0.92,
-            "minimum": 0,
-            "maximum": 1,
-            "description": "Overall vision detection confidence score (0 to 1)"
+            "type": "object",
+            "example": 0.96,
+            "nullable": true,
+            "description": "Transcription confidence score between 0 and 1, or null if unavailable"
           }
         },
         "required": [
-          "description",
-          "detectedObjects",
-          "confidence"
-        ]
-      },
-      "CurrencyResultDto": {
-        "type": "object",
-        "properties": {
-          "status": {
-            "type": "string",
-            "enum": [
-              "recognized",
-              "uncertain"
-            ]
-          },
-          "disclaimer": {
-            "type": "string",
-            "description": "Localized authenticity limitation, also included in spokenAnnouncement."
-          },
-          "denomination": {
-            "type": "number",
-            "enum": [
-              5,
-              10,
-              20,
-              50,
-              100,
-              200,
-              null
-            ],
-            "nullable": true,
-            "example": 50,
-            "description": "Banknote numerical denomination value (5, 10, 20, 50, 100, 200)"
-          },
-          "currency": {
-            "type": "string",
-            "nullable": true,
-            "example": "EGP",
-            "description": "Currency ISO code"
-          },
-          "spokenAnnouncement": {
-            "type": "string",
-            "example": "خمسون جنيهاً مصرياً",
-            "description": "Localized spoken announcement including the authenticity disclaimer"
-          },
-          "condition": {
-            "type": "string",
-            "nullable": true,
-            "example": "New Banknote",
-            "description": "Physical condition or banknote series note"
-          },
-          "confidence": {
-            "type": "number",
-            "nullable": true,
-            "example": 0.98,
-            "minimum": 0,
-            "maximum": 1,
-            "description": "Classification confidence score (0 to 1)"
-          }
-        },
-        "required": [
-          "status",
-          "disclaimer",
-          "denomination",
-          "currency",
-          "spokenAnnouncement",
-          "condition",
+          "transcript",
+          "language",
           "confidence"
         ]
       },
@@ -5023,29 +5438,103 @@
           "confidence"
         ]
       },
-      "VoiceTranscribeResultDto": {
+      "CurrencyResultDto": {
         "type": "object",
         "properties": {
-          "transcript": {
+          "status": {
             "type": "string",
-            "example": "عايز أروح مكتب العميد",
-            "description": "Transcribed Arabic or English text from the audio input"
+            "enum": [
+              "recognized",
+              "uncertain"
+            ]
           },
-          "language": {
+          "disclaimer": {
             "type": "string",
-            "example": "ar-EG",
-            "description": "Detected or requested speech language locale"
+            "description": "Localized authenticity limitation, also included in spokenAnnouncement."
+          },
+          "denomination": {
+            "type": "number",
+            "enum": [
+              5,
+              10,
+              20,
+              50,
+              100,
+              200,
+              null
+            ],
+            "nullable": true,
+            "example": 50,
+            "description": "Banknote numerical denomination value (5, 10, 20, 50, 100, 200)"
+          },
+          "currency": {
+            "type": "string",
+            "nullable": true,
+            "example": "EGP",
+            "description": "Currency ISO code"
+          },
+          "spokenAnnouncement": {
+            "type": "string",
+            "example": "خمسون جنيهاً مصرياً",
+            "description": "Localized spoken announcement including the authenticity disclaimer"
+          },
+          "condition": {
+            "type": "string",
+            "nullable": true,
+            "example": "New Banknote",
+            "description": "Physical condition or banknote series note"
           },
           "confidence": {
-            "type": "object",
-            "example": 0.96,
+            "type": "number",
             "nullable": true,
-            "description": "Transcription confidence score between 0 and 1, or null if unavailable"
+            "example": 0.98,
+            "minimum": 0,
+            "maximum": 1,
+            "description": "Classification confidence score (0 to 1)"
           }
         },
         "required": [
-          "transcript",
-          "language",
+          "status",
+          "disclaimer",
+          "denomination",
+          "currency",
+          "spokenAnnouncement",
+          "condition",
+          "confidence"
+        ]
+      },
+      "SceneDescriptionDto": {
+        "type": "object",
+        "properties": {
+          "description": {
+            "type": "string",
+            "example": "أمامك طاولة خشبية عليها زجاجة ماء ومفتاح، وعلى يمينك مقعد فارغ",
+            "description": "Natural Arabic scene narration for text-to-speech"
+          },
+          "detectedObjects": {
+            "example": [
+              "table",
+              "bottle",
+              "key",
+              "chair"
+            ],
+            "description": "List of detected object labels",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "confidence": {
+            "type": "number",
+            "example": 0.92,
+            "minimum": 0,
+            "maximum": 1,
+            "description": "Overall vision detection confidence score (0 to 1)"
+          }
+        },
+        "required": [
+          "description",
+          "detectedObjects",
           "confidence"
         ]
       }

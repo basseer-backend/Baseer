@@ -81,7 +81,10 @@ export class AiOrchestrator implements IAiVoiceAgentClient {
           }
           throw error;
         }
-        return { identifier: 'ocr-document-reading-demo', invoke: () => this.ocr.processImage(imageBase64) };
+        return {
+          identifier: this.ocr.usesHttpClient ? 'ocr-document-reading' : 'ocr-document-reading-demo',
+          invoke: () => this.ocr.processImage(imageBase64),
+        };
       }
       default:
         throw new InferenceError('unsupported', AppErrorCode.BAD_REQUEST, false);

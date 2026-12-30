@@ -18,13 +18,15 @@ export class HttpAiVoiceAgentClient
   implements IAiVoiceAgentClient
 {
   constructor(config: ConfigService) {
-    const base = config.get<string>('AI_VOICE_AGENT_URL') ?? config.get<string>('AI_AGENT_URL');
+    const explicitBase = config.get<string>('AI_VOICE_AGENT_URL') ?? config.get<string>('AI_AGENT_URL');
+    const base = explicitBase ?? config.get<string>('AI_SERVICE_URL');
     const rawTimeout = config.get<string>('AI_VOICE_AGENT_TIMEOUT_MS') ?? config.get<string>('AI_AGENT_TIMEOUT_MS') ?? '4000';
     const timeoutMs = Number(rawTimeout);
     if (!/^\d+$/.test(rawTimeout) || !Number.isSafeInteger(timeoutMs) || timeoutMs < 1 || timeoutMs > 2147483647) {
       throw new Error('Invalid AI_VOICE_AGENT_TIMEOUT_MS');
     }
-    const path = config.get<string>('AI_VOICE_AGENT_CLASSIFY_PATH') ?? 'intent/classify';
+    const defaultClassifyPath = explicitBase ? 'intent/classify' : 'api/v1/intent/classify';
+    const path = config.get<string>('AI_VOICE_AGENT_CLASSIFY_PATH') ?? defaultClassifyPath;
     if (!/^\/?[a-zA-Z0-9_-]+(?:\/[a-zA-Z0-9_-]+)*$/.test(path)) throw new Error('Invalid AI_VOICE_AGENT_CLASSIFY_PATH');
     let endpoint: string | undefined;
     if (base?.trim()) {

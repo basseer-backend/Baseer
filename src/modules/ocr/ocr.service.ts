@@ -1,9 +1,10 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Optional } from '@nestjs/common';
 import { AppErrorCode } from '../../common/constants/error-codes';
 import { requireDemoResults } from '../../common/helpers/demo-results.helper';
 import { AppException } from '../../common/exceptions/app.exception';
 import { validateImageInput } from '../../common/helpers/image-validation.helper';
 import { OcrResultDto } from './dto/ocr-result.dto';
+import { HttpOcrClient } from './http-ocr.client';
 
 const PERMANENT_ERROR_CODES = new Set<string>([
   AppErrorCode.VALIDATION_FAILED,
@@ -21,6 +22,12 @@ const PERMANENT_ERROR_CODES = new Set<string>([
 
 @Injectable()
 export class OcrService {
+  constructor(@Optional() private readonly httpClient?: HttpOcrClient) {}
+
+  get usesHttpClient(): boolean {
+    return this.httpClient?.isConfigured === true;
+  }
+
   /**
    * Processes an image synchronously and returns OCR extraction results.
    * Validates against all known test triggers (blurry, dark, notext, toolarge, etc.).
@@ -31,7 +38,9 @@ export class OcrService {
   }
 
   validateImage(imageBase64: string): void {
-    requireDemoResults();
+    if (!this.usesHttpClient) {
+      requireDemoResults();
+    }
     validateImageInput(imageBase64, { allowNoTextTrigger: true });
   }
 
@@ -58,6 +67,9 @@ export class OcrService {
    * Invokes the OCR adapter after the worker validates the image.
    */
   async processImage(imageBase64: string): Promise<OcrResultDto> {
+    if (this.httpClient?.isConfigured) {
+      return this.httpClient.processImage(imageBase64);
+    }
     requireDemoResults();
     return this.runDemoModel(imageBase64);
   }

@@ -13,6 +13,7 @@ import { AI_VOICE_AGENT_CLIENT } from './clients/ai-agent.interface';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { TokenBucketRateLimitGuard } from '../../common/guards/token-bucket-rate-limit.guard';
 import { SPEECH_SERVICE_CLIENT } from './interfaces/speech-service-client.interface';
+import { HttpSpeechClient } from './clients/http-speech.client';
 import { UnconfiguredSpeechClient } from './clients/unconfigured-speech.client';
 import { MockSpeechClient } from './clients/mock-speech.client';
 import { AudioProcessorService } from './services/audio-processor.service';
@@ -30,6 +31,7 @@ import { AudioProcessorService } from './services/audio-processor.service';
     TokenBucketRateLimitGuard,
     UnconfiguredSpeechClient,
     MockSpeechClient,
+    HttpSpeechClient,
     { provide: AI_VOICE_AGENT_CLIENT, useExisting: AiOrchestrator },
     {
       provide: SPEECH_SERVICE_CLIENT,
@@ -37,6 +39,7 @@ import { AudioProcessorService } from './services/audio-processor.service';
         configService: ConfigService,
         unconfiguredClient: UnconfiguredSpeechClient,
         mockClient: MockSpeechClient,
+        httpClient: HttpSpeechClient,
       ) => {
         const isProduction = process.env.NODE_ENV === 'production';
         const isMockEnabled =
@@ -53,9 +56,18 @@ import { AudioProcessorService } from './services/audio-processor.service';
           return mockClient;
         }
 
+        if (httpClient.isConfigured) {
+          return httpClient;
+        }
+
         return unconfiguredClient;
       },
-      inject: [ConfigService, UnconfiguredSpeechClient, MockSpeechClient],
+      inject: [
+        ConfigService,
+        UnconfiguredSpeechClient,
+        MockSpeechClient,
+        HttpSpeechClient,
+      ],
     },
   ],
   exports: [
